@@ -49,6 +49,7 @@ export const DEMO_CATEGORIES: Category[] = [
 export const DEMO_ACCOUNTS: Account[] = [
   { id: 'demo-cash', name: 'Efectivo', type: 'cash', initialBalance: 42000 },
   { id: 'demo-bank', name: 'Cuenta conjunta', type: 'bank', initialBalance: 380000 },
+  { id: 'demo-mercado-pago', name: 'Mercado Pago', type: 'mercado_pago', initialBalance: 95000 },
   { id: 'demo-card-alex', name: 'Visa Alex', type: 'card', ownerId: DEMO_USER.uid, initialBalance: 0, closingDay: 18, dueDay: 5 },
   { id: 'demo-card-sam', name: 'Mastercard Sam', type: 'card', ownerId: 'demo-member-sam', initialBalance: 0, closingDay: 24, dueDay: 12 },
 ]
@@ -103,6 +104,19 @@ export const DEMO_TRANSACTIONS: Transaction[] = Array.from({ length: 12 }, (_, i
       note: 'Alquiler y servicios',
       createdBy: DEMO_USER.uid,
       paidBy: 'demo-member-sam',
+      shared: true,
+      receipts: emptyReceipts,
+    },
+    {
+      id: `demo-transfer-${monthId}`,
+      accountId: 'demo-mercado-pago',
+      categoryId: 'demo-food',
+      amount: 14000 + (index % 2) * 2500,
+      type: 'expense',
+      date: monthDate(offset, 10),
+      note: 'Compra con transferencia',
+      createdBy: DEMO_USER.uid,
+      paidBy: DEMO_USER.uid,
       shared: true,
       receipts: emptyReceipts,
     },

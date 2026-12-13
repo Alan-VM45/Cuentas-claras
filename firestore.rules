@@ -125,7 +125,7 @@ service cloud.firestore {
         allow create: if isMember(hid)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
-          && request.resource.data.type in ['cash', 'bank', 'card']
+          && request.resource.data.type in ['cash', 'bank', 'card', 'mercado_pago']
           && request.resource.data.initialBalance is number
           && (!request.resource.data.keys().hasAny(['ownerId']) || request.resource.data.ownerId is string)
           && (!request.resource.data.keys().hasAny(['archived']) || request.resource.data.archived is bool)
@@ -143,7 +143,7 @@ service cloud.firestore {
         allow update: if isMember(hid)
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
-          && request.resource.data.type in ['cash', 'bank', 'card']
+          && request.resource.data.type in ['cash', 'bank', 'card', 'mercado_pago']
           && request.resource.data.initialBalance is number
           && (!request.resource.data.keys().hasAny(['ownerId']) || request.resource.data.ownerId is string)
           && (!request.resource.data.keys().hasAny(['archived']) || request.resource.data.archived is bool)

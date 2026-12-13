@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useAccounts } from '../accounts/accountHooks'
 import { useHouseholdMembers } from '../households/householdHooks'
-import type { Category, Receipt, Transaction, TransactionType } from '../../types'
+import type { Account, Category, Receipt, Transaction, TransactionType } from '../../types'
 import { useCategories, useDeleteTransaction, useSaveTransaction, useTransactions } from './transactionHooks'
 import { useUploadReceipt } from './receiptHooks'
 import { useAppSecurity } from '../settings/AppSecurityProvider'
@@ -15,6 +15,11 @@ const fieldClass = 'form-input text-base'
 
 function ErrorMessage({ children }: { children: string }) {
   return <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{children}</p>
+}
+
+function accountOptionLabel(account: Pick<Account, 'name' | 'type'>, privacyHidden: boolean): string {
+  const name = privateDisplay(account.name, privacyHidden)
+  return account.type === 'mercado_pago' ? `Transferencia · ${name}` : name
 }
 
 function ReceiptAttachments({
@@ -204,7 +209,7 @@ function TransactionForm({
               Cuenta
               <select className={fieldClass} required value={form.accountId} onChange={(event) => setForm({ ...form, accountId: event.target.value })}>
                 <option value="">Elegí una cuenta</option>
-                {accounts.map((account) => <option key={account.id} value={account.id}>{privateDisplay(account.name, privacyHidden)}</option>)}
+                {accounts.map((account) => <option key={account.id} value={account.id}>{accountOptionLabel(account, privacyHidden)}</option>)}
               </select>
             </label>
             <label className="block text-sm font-semibold text-slate-700">
@@ -343,7 +348,7 @@ export function TransactionsPage() {
             <label className="text-sm font-semibold text-slate-700">Tipo<select className={fieldClass} value={type} onChange={(event) => setType(event.target.value as typeof type)}><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></label>
             <label className="text-sm font-semibold text-slate-700">Desde<input className={fieldClass} type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
             <label className="text-sm font-semibold text-slate-700">Hasta<input className={fieldClass} type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></label>
-            <label className="text-sm font-semibold text-slate-700">Cuenta<select className={fieldClass} value={accountId} onChange={(event) => setAccountId(event.target.value)}><option value="">Todas</option>{(accountsQuery.data ?? []).map((account) => <option key={account.id} value={account.id}>{privateDisplay(account.name, privacyHidden)}</option>)}</select></label>
+            <label className="text-sm font-semibold text-slate-700">Cuenta<select className={fieldClass} value={accountId} onChange={(event) => setAccountId(event.target.value)}><option value="">Todas</option>{(accountsQuery.data ?? []).map((account) => <option key={account.id} value={account.id}>{accountOptionLabel(account, privacyHidden)}</option>)}</select></label>
             <label className="text-sm font-semibold text-slate-700">Categoría<select className={fieldClass} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}><option value="">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
             <label className="text-sm font-semibold text-slate-700">Quién pagó<select className={fieldClass} value={personId} onChange={(event) => setPersonId(event.target.value)}><option value="">Todos</option>{(membersQuery.data ?? []).map((member) => <option key={member.uid} value={member.uid}>{member.name}</option>)}</select></label>
             <label className="text-sm font-semibold text-slate-700">Comprobantes<select className={fieldClass} value={receiptFilter} onChange={(event) => setReceiptFilter(event.target.value as typeof receiptFilter)}><option value="all">Todos</option><option value="with">Con comprobante</option><option value="without">Sin comprobante</option></select></label>
@@ -372,7 +377,7 @@ export function TransactionsPage() {
                 <span className="h-11 w-2 shrink-0 rounded-full" style={{ backgroundColor: category?.color ?? '#94a3b8' }} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-slate-900">{transaction.note ? privateDisplay(transaction.note, privacyHidden) : category?.name || 'Movimiento'}</p>
-                  <p className="mt-1 truncate text-sm text-slate-500">{transaction.date} · {category?.name ?? 'Categoría'} · {privateDisplay(account?.name ?? 'Cuenta', privacyHidden)}</p>
+                  <p className="mt-1 truncate text-sm text-slate-500">{transaction.date} · {category?.name ?? 'Categoría'} · {account ? accountOptionLabel(account, privacyHidden) : 'Cuenta'}</p>
                   <p className="text-xs text-slate-500">{payer?.name ?? 'Miembro'}{transaction.shared ? ' · Compartido' : ''}{transaction.receipts.length ? ' · 📎' : ''}</p>
                   <div className="mt-2">
                     <ReceiptAttachments receipts={transaction.receipts} onPreview={setPreviewReceipt} privacyHidden={privacyHidden} />

@@ -17,6 +17,7 @@ const accountTypes: { value: AccountType; label: string }[] = [
   { value: 'cash', label: 'Efectivo' },
   { value: 'bank', label: 'Banco' },
   { value: 'card', label: 'Tarjeta' },
+  { value: 'mercado_pago', label: 'Mercado Pago' },
 ]
 
 const blankForm = { name: '', type: 'cash' as AccountType, initialBalance: '0' }
@@ -190,7 +191,7 @@ export function AccountsPage() {
           {activeAccounts.map((account) => (
             <li key={account.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-teal-50 text-xl" aria-hidden="true">
-                {account.type === 'cash' ? '💵' : account.type === 'bank' ? '🏦' : '💳'}
+                {account.type === 'cash' ? '💵' : account.type === 'bank' ? '🏦' : account.type === 'mercado_pago' ? '📲' : '💳'}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-slate-900">{privateDisplay(account.name, privacyHidden)}</p>

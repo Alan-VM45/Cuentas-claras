@@ -1,4 +1,4 @@
-export type AccountType = 'cash' | 'bank' | 'card'
+export type AccountType = 'cash' | 'bank' | 'card' | 'mercado_pago'
 export type TransactionType = 'expense' | 'income'
 export type MemberRole = 'owner' | 'member'
 

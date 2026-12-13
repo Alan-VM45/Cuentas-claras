@@ -110,6 +110,45 @@ service cloud.firestore {
         allow delete: if isMember(hid);
       }
 
+      match /budgets/{categoryId} {
+        allow read: if isMember(hid);
+        allow create, update: if isMember(hid)
+          && request.resource.data.monthlyLimit is number
+          && request.resource.data.monthlyLimit > 0;
+        allow delete: if isMember(hid);
+      }
+
+      match /goals/{goalId} {
+        allow read: if isMember(hid);
+        allow create: if isMember(hid)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.targetAmount is number
+          && request.resource.data.targetAmount > 0
+          && request.resource.data.savedAmount is number
+          && request.resource.data.savedAmount >= 0
+          && (!request.resource.data.keys().hasAny(['deadline']) || request.resource.data.deadline is string);
+        allow update: if isMember(hid)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.targetAmount is number
+          && request.resource.data.targetAmount > 0
+          && request.resource.data.savedAmount is number
+          && request.resource.data.savedAmount >= resource.data.savedAmount
+          && (!request.resource.data.keys().hasAny(['deadline']) || request.resource.data.deadline is string);
+        allow delete: if isMember(hid);
+
+        match /contributions/{contributionId} {
+          allow read: if isMember(hid);
+          allow create: if isMember(hid)
+            && request.resource.data.amount is number
+            && request.resource.data.amount > 0
+            && request.resource.data.date is string
+            && request.resource.data.contributedBy == request.auth.uid;
+          allow update, delete: if false;
+        }
+      }
+
       match /transactions/{transactionId} {
         allow read: if isMember(hid);
         allow create: if validTransaction(hid)

@@ -9,6 +9,8 @@ import { FeaturePlaceholder, MorePage } from '../features/settings/MorePage'
 import { ThemeProvider } from '../features/settings/ThemeProvider'
 import { authService } from '../services/authService'
 import { DashboardPage } from '../features/dashboard/DashboardPages'
+import { BudgetsPage } from '../features/budgets/BudgetsPage'
+import { GoalsPage } from '../features/goals/GoalsPage'
 
 const ChartsPage = lazy(() => import('../features/dashboard/ChartsPage').then((module) => ({ default: module.ChartsPage })))
 
@@ -80,8 +82,8 @@ function ProtectedLayout() {
         <Route path="/cuentas" element={<AccountsPage />} />
         <Route path="/graficos" element={<Suspense fallback={<div role="status" className="p-8 text-center">Cargando gráficos…</div>}><ChartsPage /></Suspense>} />
         <Route path="/mas" element={<MorePage />} />
-        <Route path="/presupuestos" element={<FeaturePlaceholder title="Presupuestos" />} />
-        <Route path="/metas" element={<FeaturePlaceholder title="Metas de ahorro" />} />
+        <Route path="/presupuestos" element={<BudgetsPage />} />
+        <Route path="/metas" element={<GoalsPage />} />
         <Route path="/tarjetas" element={<FeaturePlaceholder title="Tarjetas y cuotas" />} />
         <Route path="/deudas" element={<FeaturePlaceholder title="Deudas" />} />
         <Route path="/recordatorios" element={<FeaturePlaceholder title="Recordatorios" />} />

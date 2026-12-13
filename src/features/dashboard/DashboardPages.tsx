@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAccounts } from '../accounts/accountHooks'
 import { useAuth } from '../auth/AuthProvider'
 import { useCategories, useTransactions } from '../transactions/transactionHooks'
+import { useBudgets } from '../budgets/budgetHooks'
 import type { Account } from '../../types'
 import { currency, currentMonthTransactions, sumByType } from './dashboardUtils'
 
@@ -35,14 +36,25 @@ function BalanceCard({ account }: { account: Account & { currentBalance: number 
 
 export function DashboardPage() {
   const { user, accounts, categories, transactions } = useDashboardQueries()
-  const isLoading = accounts.isPending || categories.isPending || transactions.isPending
-  const error = accounts.error ?? categories.error ?? transactions.error
+  const budgets = useBudgets(user?.householdId ?? '')
+  const isLoading = accounts.isPending || categories.isPending || transactions.isPending || budgets.isPending
+  const error = accounts.error ?? categories.error ?? transactions.error ?? budgets.error
   const monthTransactions = currentMonthTransactions(transactions.data ?? [])
   const income = sumByType(monthTransactions, 'income')
   const expenses = sumByType(monthTransactions, 'expense')
   const accountList = (accounts.data ?? []).filter((item) => !item.archived)
   const totalBalance = accountList.reduce((sum, account) => sum + account.currentBalance, 0)
   const categoryNames = new Map((categories.data ?? []).map((category) => [category.id, category.name]))
+  const budgetAlerts = (budgets.data ?? []).flatMap((budget) => {
+    const category = categories.data?.find((item) => item.id === budget.categoryId)
+    const spent = monthTransactions
+      .filter((transaction) => transaction.type === 'expense' && transaction.categoryId === budget.categoryId)
+      .reduce((sum, transaction) => sum + transaction.amount, 0)
+    const percent = (spent / budget.monthlyLimit) * 100
+    return percent >= 80
+      ? [{ category: category?.name ?? 'Categoría', spent, limit: budget.monthlyLimit, exceeded: percent > 100 }]
+      : []
+  })
 
   if (isLoading) return <main className="mx-auto max-w-3xl px-4 py-8"><Loading label="tu resumen" /></main>
   if (error) return <main className="mx-auto max-w-3xl px-4 py-8"><LoadError message={error.message} /></main>
@@ -115,7 +127,15 @@ export function DashboardPage() {
 
       <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
         <h2 className="text-xl font-extrabold text-amber-950">Avisos del hogar</h2>
-        <p className="mt-2 text-sm text-amber-900">Acá vas a ver avisos de presupuestos y próximos vencimientos.</p>
+        {budgetAlerts.length ? (
+          <ul className="mt-3 space-y-2">
+            {budgetAlerts.map((alert) => (
+              <li key={alert.category} className="text-sm text-amber-950">
+                <strong>{alert.category}:</strong> {alert.exceeded ? 'presupuesto superado' : 'llegaste al 80%'} ({currency.format(alert.spent)} de {currency.format(alert.limit)}).
+              </li>
+            ))}
+          </ul>
+        ) : <p className="mt-2 text-sm text-amber-900">No hay presupuestos cerca del límite ni vencimientos próximos.</p>}
       </section>
     </main>
   )

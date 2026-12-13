@@ -1,6 +1,7 @@
 import { collection, doc, getDocs, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { Category } from '../types'
+import { DEMO_CATEGORIES, isDemoMode, rejectDemoWrite } from './demoModeService'
 
 const defaults: Omit<Category, 'id'>[] = [
   { name: 'Alimentos', color: '#14b8a6' },
@@ -17,6 +18,7 @@ const defaults: Omit<Category, 'id'>[] = [
 
 export const categoryService = {
   async list(householdId: string): Promise<Category[]> {
+    if (isDemoMode()) return DEMO_CATEGORIES.map((category) => ({ ...category }))
     const categoriesRef = collection(db, 'households', householdId, 'categories')
     let snapshot = await getDocs(categoriesRef)
     if (snapshot.empty) {
@@ -32,12 +34,14 @@ export const categoryService = {
   },
 
   async create(householdId: string, input: Omit<Category, 'id'>): Promise<string> {
+    if (isDemoMode()) rejectDemoWrite()
     const categoryRef = doc(collection(db, 'households', householdId, 'categories'))
     await setDoc(categoryRef, input)
     return categoryRef.id
   },
 
   async update(householdId: string, categoryId: string, input: Omit<Category, 'id'>): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await updateDoc(doc(db, 'households', householdId, 'categories', categoryId), input)
   },
 }

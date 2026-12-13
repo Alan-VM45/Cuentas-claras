@@ -3,6 +3,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { useCategories, useTransactions } from '../transactions/transactionHooks'
 import { useBudgets, useDeleteBudget, useSaveBudget } from './budgetHooks'
 import { currency, currentMonthTransactions } from '../dashboard/dashboardUtils'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 function currentMonth(): string {
   const date = new Date()
@@ -11,6 +13,7 @@ function currentMonth(): string {
 
 export function BudgetsPage() {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const budgetsQuery = useBudgets(householdId)
   const categoriesQuery = useCategories(householdId)
@@ -62,15 +65,15 @@ export function BudgetsPage() {
                     <i className="h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: category.color }} />
                     <h2 className="truncate text-lg font-extrabold">{category.name}</h2>
                   </div>
-                  <strong className="shrink-0 text-sm tabular-nums">{currency.format(spent)}{limit > 0 ? ` / ${currency.format(limit)}` : ''}</strong>
+                  <strong className="shrink-0 text-sm tabular-nums">{privateDisplay(currency.format(spent), privacyHidden)}{limit > 0 ? ` / ${privateDisplay(currency.format(limit), privacyHidden)}` : ''}</strong>
                 </div>
                 {limit > 0 ? (
                   <>
-                    <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`Presupuesto ${category.name}`} aria-valuenow={Math.min(percent, 100)} aria-valuemin={0} aria-valuemax={100}>
-                      <div className={`h-full rounded-full transition-all ${percent > 100 ? 'bg-red-600' : percent >= 80 ? 'bg-amber-500' : 'bg-teal-600'}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+                    <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`Presupuesto ${category.name}`} aria-valuenow={privacyHidden ? 0 : Math.min(percent, 100)} aria-valuemin={0} aria-valuemax={100}>
+                      {!privacyHidden && <div className={`h-full rounded-full transition-all ${percent > 100 ? 'bg-red-600' : percent >= 80 ? 'bg-amber-500' : 'bg-teal-600'}`} style={{ width: `${Math.min(percent, 100)}%` }} />}
                     </div>
                     <p className={`mt-2 text-sm font-semibold ${percent >= 80 ? 'text-amber-800' : 'text-slate-600'}`}>
-                      {alert ?? `${Math.round(percent)}% del límite`}
+                      {privacyHidden ? '••••' : alert ?? `${Math.round(percent)}% del límite`}
                     </p>
                   </>
                 ) : <p className="mt-2 text-sm text-slate-600">Todavía no tiene un límite mensual.</p>}
@@ -84,7 +87,7 @@ export function BudgetsPage() {
                   }}
                 >
                   <label className="sr-only" htmlFor={`budget-${category.id}`}>Límite mensual de {category.name}</label>
-                  <input id={`budget-${category.id}`} className="form-input !mt-0 min-w-0 flex-1" type="number" min="0.01" step="0.01" required value={inputValue} onChange={(event) => setLimits({ ...limits, [category.id]: event.target.value })} placeholder="Límite mensual" />
+                  <input id={`budget-${category.id}`} className="form-input !mt-0 min-w-0 flex-1" type={privacyHidden ? 'password' : 'number'} inputMode="decimal" min="0.01" step="0.01" required value={inputValue} onChange={(event) => setLimits({ ...limits, [category.id]: event.target.value })} placeholder="Límite mensual" />
                   <button className="primary-button" disabled={save.isPending}>{save.isPending ? 'Guardando…' : budget ? 'Actualizar' : 'Definir límite'}</button>
                   {budget && <button type="button" className="secondary-button" disabled={remove.isPending} onClick={() => remove.mutate(category.id)}>Quitar</button>}
                 </form>

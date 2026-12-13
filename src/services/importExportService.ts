@@ -1,6 +1,7 @@
 import { collection, doc, writeBatch } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { Account, AppUser, Category, HouseholdMember, Transaction } from '../types'
+import { isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export interface ReportRow {
   date: string
@@ -303,6 +304,7 @@ export const importExportService = {
   },
 
   async importTransactions(householdId: string, transactions: Omit<Transaction, 'id'>[]): Promise<number> {
+    if (isDemoMode()) rejectDemoWrite()
     let imported = 0
     for (let index = 0; index < transactions.length; index += 450) {
       const batch = writeBatch(db)

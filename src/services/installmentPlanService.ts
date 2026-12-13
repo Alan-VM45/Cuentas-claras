@@ -1,11 +1,13 @@
 import { addDoc, collection, doc, getDoc, getDocs, writeBatch } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { InstallmentPlan } from '../types'
+import { DEMO_INSTALLMENT_PLANS, isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export type InstallmentPlanInput = Omit<InstallmentPlan, 'id'>
 
 export const installmentPlanService = {
   async list(householdId: string): Promise<InstallmentPlan[]> {
+    if (isDemoMode()) return DEMO_INSTALLMENT_PLANS.map((plan) => ({ ...plan }))
     const snapshot = await getDocs(collection(db, 'households', householdId, 'installmentPlans'))
     return snapshot.docs.map((item) => ({
       id: item.id,
@@ -19,6 +21,7 @@ export const installmentPlanService = {
   },
 
   async create(householdId: string, input: InstallmentPlanInput): Promise<string> {
+    if (isDemoMode()) rejectDemoWrite()
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.startMonth)) {
       throw new Error('El mes de inicio debe tener formato AAAA-MM.')
     }
@@ -37,6 +40,7 @@ export const installmentPlanService = {
     plans: InstallmentPlan[],
     createdBy: string,
   ): Promise<number> {
+    if (isDemoMode()) return 0
     const today = new Date()
     const currentIndex = today.getFullYear() * 12 + today.getMonth()
     let createdCount = 0

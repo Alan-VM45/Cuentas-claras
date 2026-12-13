@@ -5,6 +5,8 @@ import { useHouseholdMembers } from '../households/householdHooks'
 import type { Category, Receipt, Transaction, TransactionType } from '../../types'
 import { useCategories, useDeleteTransaction, useSaveTransaction, useTransactions } from './transactionHooks'
 import { useUploadReceipt } from './receiptHooks'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 const currency = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' })
 const today = () => new Date().toISOString().slice(0, 10)
@@ -19,11 +21,14 @@ function ReceiptAttachments({
   receipts,
   onPreview,
   onRemove,
+  privacyHidden,
 }: {
   receipts: Receipt[]
   onPreview: (receipt: Receipt) => void
   onRemove?: (index: number) => void
+  privacyHidden?: boolean
 }) {
+  if (privacyHidden) return <p className="text-sm font-semibold text-slate-500">••••</p>
   if (!receipts.length) return null
   return (
     <div className="flex flex-wrap gap-2">
@@ -69,6 +74,7 @@ function TransactionForm({
   householdId,
   onClose,
   onPreview,
+  privacyHidden,
 }: {
   transaction: Transaction | null
   initialType: TransactionType
@@ -76,6 +82,7 @@ function TransactionForm({
   householdId: string
   onClose: () => void
   onPreview: (receipt: Receipt) => void
+  privacyHidden: boolean
 }) {
   const { user } = useAuth()
   const accountsQuery = useAccounts(householdId)
@@ -171,7 +178,7 @@ function TransactionForm({
           <form className="space-y-4" onSubmit={submit}>
             <label className="block text-sm font-semibold text-slate-700">
               Monto
-              <input className={fieldClass + ' text-xl font-bold'} type="number" min="0.01" step="0.01" required autoFocus value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} placeholder="0" />
+              <input className={fieldClass + ' text-xl font-bold'} type={privacyHidden ? 'password' : 'number'} inputMode="decimal" min="0.01" step="0.01" required autoFocus value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} placeholder="0" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm font-semibold text-slate-700">
@@ -197,7 +204,7 @@ function TransactionForm({
               Cuenta
               <select className={fieldClass} required value={form.accountId} onChange={(event) => setForm({ ...form, accountId: event.target.value })}>
                 <option value="">Elegí una cuenta</option>
-                {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                {accounts.map((account) => <option key={account.id} value={account.id}>{privateDisplay(account.name, privacyHidden)}</option>)}
               </select>
             </label>
             <label className="block text-sm font-semibold text-slate-700">
@@ -208,7 +215,7 @@ function TransactionForm({
             </label>
             <label className="block text-sm font-semibold text-slate-700">
               Nota
-              <input className={fieldClass} maxLength={240} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Opcional" />
+              <input className={fieldClass} type={privacyHidden ? 'password' : 'text'} maxLength={240} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder={privacyHidden ? '••••' : 'Opcional'} />
             </label>
             <label className="flex min-h-12 items-center gap-3 rounded-xl bg-slate-50 px-4 text-base font-semibold">
               <input type="checkbox" className="h-5 w-5 accent-teal-700" checked={form.shared} onChange={(event) => setForm({ ...form, shared: event.target.checked })} />
@@ -239,6 +246,7 @@ function TransactionForm({
                 receipts={receipts}
                 onPreview={onPreview}
                 onRemove={(index) => setReceipts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                privacyHidden={privacyHidden}
               />
             </div>
             {mutation.error && <ErrorMessage>{mutation.error.message}</ErrorMessage>}
@@ -257,6 +265,7 @@ function TransactionForm({
 
 export function TransactionsPage() {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const transactionsQuery = useTransactions(householdId)
   const categoriesQuery = useCategories(householdId)
@@ -325,7 +334,7 @@ export function TransactionsPage() {
       <section className="mb-5 space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <label className="block text-sm font-semibold text-slate-700">
           Buscar
-          <input className={fieldClass} type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nota, categoría o cuenta" />
+          <input className={fieldClass} type={privacyHidden ? 'password' : 'search'} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={privacyHidden ? '••••' : 'Nota, categoría o cuenta'} />
         </label>
         <details>
           <summary className="cursor-pointer py-2 text-sm font-bold text-teal-800">Filtros</summary>
@@ -334,7 +343,7 @@ export function TransactionsPage() {
             <label className="text-sm font-semibold text-slate-700">Tipo<select className={fieldClass} value={type} onChange={(event) => setType(event.target.value as typeof type)}><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option></select></label>
             <label className="text-sm font-semibold text-slate-700">Desde<input className={fieldClass} type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></label>
             <label className="text-sm font-semibold text-slate-700">Hasta<input className={fieldClass} type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></label>
-            <label className="text-sm font-semibold text-slate-700">Cuenta<select className={fieldClass} value={accountId} onChange={(event) => setAccountId(event.target.value)}><option value="">Todas</option>{(accountsQuery.data ?? []).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+            <label className="text-sm font-semibold text-slate-700">Cuenta<select className={fieldClass} value={accountId} onChange={(event) => setAccountId(event.target.value)}><option value="">Todas</option>{(accountsQuery.data ?? []).map((account) => <option key={account.id} value={account.id}>{privateDisplay(account.name, privacyHidden)}</option>)}</select></label>
             <label className="text-sm font-semibold text-slate-700">Categoría<select className={fieldClass} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}><option value="">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
             <label className="text-sm font-semibold text-slate-700">Quién pagó<select className={fieldClass} value={personId} onChange={(event) => setPersonId(event.target.value)}><option value="">Todos</option>{(membersQuery.data ?? []).map((member) => <option key={member.uid} value={member.uid}>{member.name}</option>)}</select></label>
             <label className="text-sm font-semibold text-slate-700">Comprobantes<select className={fieldClass} value={receiptFilter} onChange={(event) => setReceiptFilter(event.target.value as typeof receiptFilter)}><option value="all">Todos</option><option value="with">Con comprobante</option><option value="without">Sin comprobante</option></select></label>
@@ -362,16 +371,16 @@ export function TransactionsPage() {
               <li key={transaction.id} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                 <span className="h-11 w-2 shrink-0 rounded-full" style={{ backgroundColor: category?.color ?? '#94a3b8' }} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold text-slate-900">{transaction.note || category?.name || 'Movimiento'}</p>
-                  <p className="mt-1 truncate text-sm text-slate-500">{transaction.date} · {category?.name ?? 'Categoría'} · {account?.name ?? 'Cuenta'}</p>
+                  <p className="truncate font-bold text-slate-900">{transaction.note ? privateDisplay(transaction.note, privacyHidden) : category?.name || 'Movimiento'}</p>
+                  <p className="mt-1 truncate text-sm text-slate-500">{transaction.date} · {category?.name ?? 'Categoría'} · {privateDisplay(account?.name ?? 'Cuenta', privacyHidden)}</p>
                   <p className="text-xs text-slate-500">{payer?.name ?? 'Miembro'}{transaction.shared ? ' · Compartido' : ''}{transaction.receipts.length ? ' · 📎' : ''}</p>
                   <div className="mt-2">
-                    <ReceiptAttachments receipts={transaction.receipts} onPreview={setPreviewReceipt} />
+                    <ReceiptAttachments receipts={transaction.receipts} onPreview={setPreviewReceipt} privacyHidden={privacyHidden} />
                   </div>
                 </div>
                 <div className="text-right">
                   <p className={`font-extrabold tabular-nums ${transaction.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`}>
-                    {transaction.type === 'expense' ? '−' : '+'}{currency.format(transaction.amount)}
+                    {privacyHidden ? '' : transaction.type === 'expense' ? '−' : '+'}{privateDisplay(currency.format(transaction.amount), privacyHidden)}
                   </p>
                   <div className="mt-1 flex justify-end gap-3 text-sm font-semibold">
                     <button className="text-teal-800 hover:underline" onClick={() => setFormState({ transaction, type: transaction.type })}>Editar</button>
@@ -400,6 +409,7 @@ export function TransactionsPage() {
           householdId={householdId}
           onClose={() => setFormState(null)}
           onPreview={setPreviewReceipt}
+          privacyHidden={privacyHidden}
         />
       )}
       <ReceiptImagePreview receipt={previewReceipt} onClose={() => setPreviewReceipt(null)} />

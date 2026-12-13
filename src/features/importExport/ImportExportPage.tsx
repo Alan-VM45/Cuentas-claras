@@ -7,9 +7,12 @@ import { currency, localMonth } from '../dashboard/dashboardUtils'
 import type { ImportPreview, ReportRow } from '../../services/importExportService'
 import { importExportService } from '../../services/importExportService'
 import { useImportTransactions, useInspectImport } from './importExportHooks'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 export function ImportExportPage() {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const transactions = useTransactions(householdId)
   const accounts = useAccounts(householdId)
@@ -88,7 +91,7 @@ export function ImportExportPage() {
             {exportError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{exportError}</p>}
             <label className="mt-3 block max-w-xs text-sm font-semibold text-slate-700">Mes<input className="form-input" type="month" value={month} onChange={(event) => setMonth(event.target.value)} /></label>
             <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
-              <p>{reportRows.length} movimientos · Ingresos <strong>{currency.format(income)}</strong> · Gastos <strong>{currency.format(expenses)}</strong></p>
+              <p>{reportRows.length} movimientos · Ingresos <strong>{privateDisplay(currency.format(income), privacyHidden)}</strong> · Gastos <strong>{privateDisplay(currency.format(expenses), privacyHidden)}</strong></p>
             </div>
             <div className="mt-4 flex flex-wrap gap-3">
               <button className="primary-button flex-1 sm:flex-none" disabled={!reportRows.length} onClick={() => void exportMonth('excel')}>Descargar Excel</button>
@@ -121,7 +124,7 @@ export function ImportExportPage() {
                   <ul className="mt-3 space-y-2 text-sm">
                     {preview.transactions.slice(0, 5).map((transaction, index) => (
                       <li key={`${transaction.date}-${index}`} className="flex justify-between gap-3 border-b border-slate-200 pb-2">
-                        <span>{transaction.date} · {transaction.type === 'expense' ? 'Gasto' : 'Ingreso'}</span><strong>{currency.format(transaction.amount)}</strong>
+                        <span>{transaction.date} · {transaction.type === 'expense' ? 'Gasto' : 'Ingreso'}</span><strong>{privateDisplay(currency.format(transaction.amount), privacyHidden)}</strong>
                       </li>
                     ))}
                   </ul>

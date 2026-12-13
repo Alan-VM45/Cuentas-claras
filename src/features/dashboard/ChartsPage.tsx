@@ -14,9 +14,12 @@ import {
 } from 'recharts'
 import { cardSpend, categorySpend, currency, currentMonthTransactions, localMonth, monthKey, monthLabel, sumByType } from './dashboardUtils'
 import { useDashboardQueries } from './DashboardPages'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 export function ChartsPage() {
   const { accounts, categories, transactions } = useDashboardQueries()
+  const { privacyHidden } = useAppSecurity()
   const [month, setMonth] = useState(localMonth())
   const isLoading = accounts.isPending || categories.isPending || transactions.isPending
   const error = accounts.error ?? categories.error ?? transactions.error
@@ -54,6 +57,7 @@ export function ChartsPage() {
       <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
         <h2 className="text-lg font-extrabold">Ingresos y gastos · últimos 12 meses</h2>
         <div className="mt-4 h-64 min-w-0 sm:h-80">
+          {privacyHidden ? <div className="grid h-full place-items-center rounded-xl bg-slate-50 text-3xl font-bold tracking-widest text-slate-500" aria-label="Gráfico oculto por privacidad">••••</div> : (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData.twelveMonths} margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -65,6 +69,7 @@ export function ChartsPage() {
               <Bar dataKey="gastos" name="Gastos" fill="#f97373" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
+          )}
         </div>
       </section>
 
@@ -79,11 +84,13 @@ export function ChartsPage() {
           {chartData.categories.length === 0 ? <p className="py-10 text-center text-sm text-slate-600">Sin gastos en este mes.</p> : (
             <>
               <div className="h-56 min-w-0">
+                {privacyHidden ? <div className="grid h-full place-items-center rounded-xl bg-slate-50 text-3xl font-bold tracking-widest text-slate-500" aria-label="Gráfico oculto por privacidad">••••</div> : (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart><Pie data={chartData.categories} dataKey="amount" nameKey="name" innerRadius={45} outerRadius={78} paddingAngle={2}>{chartData.categories.map((entry) => <Cell key={entry.name} fill={entry.color} />)}</Pie><Tooltip formatter={(value) => currency.format(Number(value))} /></PieChart>
                 </ResponsiveContainer>
+                )}
               </div>
-              <ul className="space-y-2">{chartData.categories.slice(0, 6).map((item) => <li key={item.name} className="flex justify-between gap-2 text-sm"><span className="flex min-w-0 items-center gap-2 truncate"><i className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />{item.name}</span><strong className="shrink-0">{currency.format(item.amount)}</strong></li>)}</ul>
+              <ul className="space-y-2">{chartData.categories.slice(0, 6).map((item) => <li key={item.name} className="flex justify-between gap-2 text-sm"><span className="flex min-w-0 items-center gap-2 truncate"><i className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />{item.name}</span><strong className="shrink-0">{privateDisplay(currency.format(item.amount), privacyHidden)}</strong></li>)}</ul>
             </>
           )}
         </section>
@@ -91,6 +98,7 @@ export function ChartsPage() {
           <h2 className="text-lg font-extrabold">Gastos por tarjeta</h2>
           {chartData.cards.length === 0 ? <p className="py-10 text-center text-sm text-slate-600">Sin gastos en tarjetas este mes.</p> : (
             <div className="mt-4 h-64 min-w-0">
+              {privacyHidden ? <div className="grid h-full place-items-center rounded-xl bg-slate-50 text-3xl font-bold tracking-widest text-slate-500" aria-label="Gráfico oculto por privacidad">••••</div> : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData.cards} layout="vertical" margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} />
@@ -100,6 +108,7 @@ export function ChartsPage() {
                   <Bar dataKey="amount" name="Gasto" fill="#0f766e" radius={[0, 5, 5, 0]} />
                 </BarChart>
               </ResponsiveContainer>
+              )}
             </div>
           )}
         </section>

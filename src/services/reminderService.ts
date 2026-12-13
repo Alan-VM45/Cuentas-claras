@@ -1,11 +1,13 @@
 import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { Reminder } from '../types'
+import { DEMO_REMINDERS, isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export type ReminderInput = Omit<Reminder, 'id'>
 
 export const reminderService = {
   async list(householdId: string): Promise<Reminder[]> {
+    if (isDemoMode()) return DEMO_REMINDERS.map((reminder) => ({ ...reminder }))
     const snapshot = await getDocs(collection(db, 'households', householdId, 'reminders'))
     return snapshot.docs
       .map((item) => ({
@@ -20,15 +22,18 @@ export const reminderService = {
   },
 
   async create(householdId: string, input: ReminderInput): Promise<string> {
+    if (isDemoMode()) rejectDemoWrite()
     const ref = await addDoc(collection(db, 'households', householdId, 'reminders'), input)
     return ref.id
   },
 
   async setDone(householdId: string, reminderId: string, done: boolean): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await updateDoc(doc(db, 'households', householdId, 'reminders', reminderId), { done })
   },
 
   async remove(householdId: string, reminderId: string): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await deleteDoc(doc(db, 'households', householdId, 'reminders', reminderId))
   },
 

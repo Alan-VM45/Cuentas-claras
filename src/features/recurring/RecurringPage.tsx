@@ -5,6 +5,8 @@ import { useCategories, useTransactions } from '../transactions/transactionHooks
 import { currency } from '../dashboard/dashboardUtils'
 import type { RecurringExpense, TransactionType } from '../../types'
 import { useDeleteRecurring, useRecurring, useRegisterRecurring, useSaveRecurring } from './recurringHooks'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 function currentMonth(): string {
   const date = new Date()
@@ -13,6 +15,7 @@ function currentMonth(): string {
 
 export function RecurringPage() {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const recurringQuery = useRecurring(householdId)
   const accountsQuery = useAccounts(householdId)
@@ -91,10 +94,10 @@ export function RecurringPage() {
           <h2 className="text-xl font-extrabold">{editing ? 'Editar recurrente' : 'Nuevo recurrente'}</h2>
           <label className="block text-sm font-semibold text-slate-700">Nombre / nota<input className="form-input" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej. Internet" /></label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="text-sm font-semibold text-slate-700">Monto<input className="form-input" type="number" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+            <label className="text-sm font-semibold text-slate-700">Monto<input className="form-input" type={privacyHidden ? 'password' : 'number'} inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
             <label className="text-sm font-semibold text-slate-700">Día del mes<input className="form-input" type="number" min="1" max="31" required value={dayOfMonth} onChange={(event) => setDayOfMonth(event.target.value)} /></label>
             <label className="text-sm font-semibold text-slate-700">Tipo<select className="form-input" value={type} onChange={(event) => setType(event.target.value as TransactionType)}><option value="expense">Gasto</option><option value="income">Ingreso</option></select></label>
-            <label className="text-sm font-semibold text-slate-700">Cuenta<select className="form-input" required value={accountId || accounts[0]?.id || ''} onChange={(event) => setAccountId(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+            <label className="text-sm font-semibold text-slate-700">Cuenta<select className="form-input" required value={accountId || accounts[0]?.id || ''} onChange={(event) => setAccountId(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{privateDisplay(account.name, privacyHidden)}</option>)}</select></label>
           </div>
           <label className="block text-sm font-semibold text-slate-700">Categoría<select className="form-input" required value={categoryId || categories[0]?.id || ''} onChange={(event) => setCategoryId(event.target.value)}>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
           {save.error && <p role="alert" className="text-sm text-red-800">{save.error.message}</p>}
@@ -113,8 +116,8 @@ export function RecurringPage() {
             return (
               <li key={item.id} className="rounded-2xl border border-slate-200 bg-white p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><h2 className="text-lg font-extrabold">{item.note || 'Gasto fijo'}</h2><p className="mt-1 text-sm text-slate-600">Día {item.dayOfMonth} · {(accountsQuery.data ?? []).find((account) => account.id === item.accountId)?.name ?? 'Cuenta'} · {categories.find((category) => category.id === item.categoryId)?.name ?? 'Categoría'}</p></div>
-                  <strong className="text-lg">{item.type === 'expense' ? '−' : '+'}{currency.format(item.amount)}</strong>
+                  <div><h2 className="text-lg font-extrabold">{privateDisplay(item.note || 'Gasto fijo', privacyHidden)}</h2><p className="mt-1 text-sm text-slate-600">Día {item.dayOfMonth} · {privateDisplay((accountsQuery.data ?? []).find((account) => account.id === item.accountId)?.name ?? 'Cuenta', privacyHidden)} · {categories.find((category) => category.id === item.categoryId)?.name ?? 'Categoría'}</p></div>
+                  <strong className="text-lg">{privacyHidden ? '' : item.type === 'expense' ? '−' : '+'}{privateDisplay(currency.format(item.amount), privacyHidden)}</strong>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-3 text-sm font-semibold">
                   <button className="text-teal-800 hover:underline" onClick={() => editItem(item)}>Editar</button>

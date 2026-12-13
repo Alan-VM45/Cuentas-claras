@@ -4,6 +4,8 @@ import type { Account, AccountType } from '../../types'
 import { useAuth } from '../auth/AuthProvider'
 import { useAccounts, useArchiveAccount, useSaveAccount } from './accountHooks'
 import { useCreateInvite, useHousehold } from '../households/householdHooks'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 const currency = new Intl.NumberFormat('es-AR', {
   style: 'currency',
@@ -31,6 +33,7 @@ function AccountForm({
   onClose: () => void
 }) {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const [form, setForm] = useState(account
     ? {
         name: account.name,
@@ -72,7 +75,7 @@ function AccountForm({
         <form className="space-y-4" onSubmit={submit}>
           <label className="block text-sm font-semibold text-slate-700">
             Nombre de la cuenta
-            <input className="form-input" required maxLength={60} autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Visa de Ana" />
+            <input className="form-input" type={privacyHidden ? 'password' : 'text'} required maxLength={60} autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Ej. Visa de Ana" />
           </label>
           <label className="block text-sm font-semibold text-slate-700">
             Tipo
@@ -82,7 +85,7 @@ function AccountForm({
           </label>
           <label className="block text-sm font-semibold text-slate-700">
             Saldo inicial
-            <input className="form-input" type="number" step="0.01" required value={form.initialBalance} onChange={(event) => setForm({ ...form, initialBalance: event.target.value })} />
+            <input className="form-input" type={privacyHidden ? 'password' : 'number'} inputMode="decimal" step="0.01" required value={form.initialBalance} onChange={(event) => setForm({ ...form, initialBalance: event.target.value })} />
           </label>
           {form.type === 'card' && (
             <div className="grid grid-cols-2 gap-3">
@@ -138,6 +141,7 @@ function HouseholdInvite() {
 
 export function AccountsPage() {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const accountsQuery = useAccounts(householdId)
   const archiveMutation = useArchiveAccount(householdId)
@@ -148,7 +152,7 @@ export function AccountsPage() {
   const total = activeAccounts.reduce((sum, account) => sum + account.currentBalance, 0)
 
   function archive(account: Account) {
-    if (window.confirm(`¿Archivar "${account.name}"?`)) {
+    if (window.confirm(`¿Archivar "${privateDisplay(account.name, privacyHidden)}"?`)) {
       archiveMutation.mutate(account.id, {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['accounts', householdId] }),
       })
@@ -168,7 +172,7 @@ export function AccountsPage() {
 
       <section className="mb-6 rounded-2xl bg-slate-900 p-5 text-white sm:p-6">
         <p className="text-sm font-medium text-slate-300">Saldo total disponible</p>
-        <p className="mt-2 text-3xl font-extrabold tracking-tight">{currency.format(total)}</p>
+        <p className="mt-2 text-3xl font-extrabold tracking-tight">{privateDisplay(currency.format(total), privacyHidden)}</p>
       </section>
 
       {accountsQuery.isPending ? (
@@ -189,11 +193,11 @@ export function AccountsPage() {
                 {account.type === 'cash' ? '💵' : account.type === 'bank' ? '🏦' : '💳'}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-slate-900">{account.name}</p>
+                <p className="truncate font-bold text-slate-900">{privateDisplay(account.name, privacyHidden)}</p>
                 <p className="mt-1 text-sm text-slate-500">{accountTypes.find((type) => type.value === account.type)?.label}</p>
               </div>
               <div className="text-right">
-                <p className="font-bold tabular-nums text-slate-900">{currency.format(account.currentBalance)}</p>
+                <p className="font-bold tabular-nums text-slate-900">{privateDisplay(currency.format(account.currentBalance), privacyHidden)}</p>
                 <div className="mt-1 flex justify-end gap-3 text-sm font-semibold">
                   <button className="text-teal-800 hover:underline" onClick={() => setEditing(account)}>Editar</button>
                   <button className="text-slate-500 hover:text-red-700" disabled={archiveMutation.isPending} onClick={() => archive(account)}>Archivar</button>

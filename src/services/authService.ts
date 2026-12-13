@@ -11,6 +11,7 @@ import {
 import { auth } from '../lib/firebase'
 import type { AppUser } from '../types'
 import { householdService } from './householdService'
+import { DEMO_USER, isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export interface RegistrationInput {
   name: string
@@ -25,6 +26,10 @@ export const authService = {
     onUser: (user: AppUser | null) => void,
     onError: (error: Error) => void,
   ): Unsubscribe {
+    if (isDemoMode()) {
+      onUser(DEMO_USER)
+      return () => undefined
+    }
     let latestEvent = 0
     return onAuthStateChanged(
       auth,
@@ -52,6 +57,7 @@ export const authService = {
   },
 
   async register(input: RegistrationInput): Promise<AppUser> {
+    if (isDemoMode()) rejectDemoWrite()
     const name = input.name.trim()
     if (!name) throw new Error('Ingresá tu nombre.')
     const credential = await createUserWithEmailAndPassword(auth, input.email.trim(), input.password)
@@ -84,6 +90,7 @@ export const authService = {
   },
 
   async signIn(email: string, password: string): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await signInWithEmailAndPassword(auth, email.trim(), password)
   },
 
@@ -92,6 +99,7 @@ export const authService = {
   },
 
   async sendPasswordReset(email: string): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await sendPasswordResetEmail(auth, email.trim())
   },
 

@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { Receipt, Transaction } from '../types'
+import { DEMO_TRANSACTIONS, isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export type TransactionInput = Omit<Transaction, 'id'>
 
@@ -49,6 +50,7 @@ function mapTransaction(id: string, data: Record<string, unknown>): Transaction 
 
 export const transactionService = {
   async list(householdId: string): Promise<Transaction[]> {
+    if (isDemoMode()) return DEMO_TRANSACTIONS.map((transaction) => ({ ...transaction, receipts: [...transaction.receipts] }))
     const snapshot = await getDocs(collection(db, 'households', householdId, 'transactions'))
     return snapshot.docs
       .map((item) => mapTransaction(item.id, item.data()))
@@ -56,6 +58,7 @@ export const transactionService = {
   },
 
   async listForAccount(householdId: string, accountId: string): Promise<Transaction[]> {
+    if (isDemoMode()) return DEMO_TRANSACTIONS.filter((transaction) => transaction.accountId === accountId)
     const transactionsQuery = query(
       collection(db, 'households', householdId, 'transactions'),
       where('accountId', '==', accountId),
@@ -65,6 +68,7 @@ export const transactionService = {
   },
 
   async create(householdId: string, input: TransactionInput): Promise<string> {
+    if (isDemoMode()) rejectDemoWrite()
     const transactionRef = await addDoc(
       collection(db, 'households', householdId, 'transactions'),
       input,
@@ -73,10 +77,12 @@ export const transactionService = {
   },
 
   async update(householdId: string, transactionId: string, input: TransactionInput): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await setDoc(doc(db, 'households', householdId, 'transactions', transactionId), input)
   },
 
   async remove(householdId: string, transactionId: string): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await deleteDoc(doc(db, 'households', householdId, 'transactions', transactionId))
   },
 }

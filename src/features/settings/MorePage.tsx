@@ -7,6 +7,8 @@ import { useCreateInvite, useHousehold } from '../households/householdHooks'
 import { useInstallPrompt } from '../pwa/useInstallPrompt'
 import { useTheme, type ThemePreference } from './ThemeProvider'
 import { useCategories, useCreateCategory, useEditCategory } from '../transactions/transactionHooks'
+import { useAppMode } from './AppModeProvider'
+import { useAppSecurity } from './AppSecurityProvider'
 import type { Category } from '../../types'
 
 const sections = [
@@ -79,6 +81,8 @@ function CategoryManager({ householdId }: { householdId: string }) {
 
 export function MorePage() {
   const { user } = useAuth()
+  const { demoMode, setDemoMode } = useAppMode()
+  const security = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const householdQuery = useHousehold(householdId)
   const invite = useCreateInvite(householdId, user?.uid ?? '')
@@ -126,6 +130,30 @@ export function MorePage() {
             <option value="system">Según el sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option>
           </select>
         </label>
+        <section className="mt-5 border-t border-slate-200 pt-5">
+          <h3 className="text-lg font-bold">Bloqueo con PIN</h3>
+          <p className="mt-1 text-sm leading-6 text-slate-600">PIN de 4 dígitos protegido con un hash local. Se solicita al abrir la app y tras un minuto en segundo plano.</p>
+          {security.pinConfigured ? (
+            <button type="button" className="secondary-button mt-3 w-full sm:w-auto" onClick={() => {
+              if (window.confirm('¿Desactivar el PIN de este dispositivo?')) security.removePin()
+            }}>Desactivar PIN</button>
+          ) : <PinSetup />}
+        </section>
+      </section>
+
+      <section className={`mt-6 rounded-2xl border p-5 ${demoMode ? 'border-amber-400 bg-amber-100' : 'border-slate-200 bg-white'}`}>
+        <div className="flex items-start gap-4">
+          <span className="min-w-0 flex-1">
+            <h2 className="text-xl font-extrabold">Modo demo</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Explorá cuentas, movimientos, tarjetas, metas y gráficos con datos ficticios, en solo lectura. No se consultará ni modificará Firestore.</p>
+          </span>
+          <label className="flex shrink-0 items-center gap-2 font-semibold">
+            <span className="sr-only">Activar modo demo</span>
+            <input className="h-6 w-6 accent-teal-700" type="checkbox" checked={demoMode} onChange={(event) => setDemoMode(event.target.checked)} />
+            {demoMode ? 'Activo' : 'Probar'}
+          </label>
+        </div>
+        {demoMode && <button className="primary-button mt-4 w-full" onClick={() => setDemoMode(false)}>Salir del modo demo</button>}
       </section>
 
       <section className="mt-6 rounded-2xl border border-teal-100 bg-teal-50 p-5">
@@ -143,10 +171,60 @@ export function MorePage() {
       <CategoryManager householdId={householdId} />
 
       {signOut.error && <p role="alert" className="mt-4 text-sm text-red-800">{signOut.error.message}</p>}
-      <button className="secondary-button mt-6 w-full text-red-700 sm:w-auto" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-        {signOut.isPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
-      </button>
+      {demoMode ? (
+        <button className="secondary-button mt-6 w-full text-red-700 sm:w-auto" onClick={() => setDemoMode(false)}>Salir del modo demo</button>
+      ) : (
+        <button className="secondary-button mt-6 w-full text-red-700 sm:w-auto" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+          {signOut.isPending ? 'Cerrando sesión…' : 'Cerrar sesión'}
+        </button>
+      )}
     </main>
+  )
+}
+
+function PinSetup() {
+  const { setPin } = useAppSecurity()
+  const [pin, setPinValue] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    if (!/^\d{4}$/.test(pin)) {
+      setError('El PIN debe tener exactamente 4 dígitos.')
+      return
+    }
+    if (pin !== confirmation) {
+      setError('Los PIN no coinciden.')
+      return
+    }
+    setSaving(true)
+    try {
+      await setPin(pin)
+      setPinValue('')
+      setConfirmation('')
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'No se pudo guardar el PIN.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="mt-3 space-y-3" onSubmit={(event) => void submit(event)}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm font-semibold text-slate-700">PIN nuevo
+          <input className="form-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} required value={pin} onChange={(event) => setPinValue(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+        </label>
+        <label className="text-sm font-semibold text-slate-700">Repetir PIN
+          <input className="form-input" type="password" inputMode="numeric" autoComplete="new-password" pattern="[0-9]{4}" maxLength={4} required value={confirmation} onChange={(event) => setConfirmation(event.target.value.replace(/\D/g, '').slice(0, 4))} />
+        </label>
+      </div>
+      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      <button className="secondary-button w-full sm:w-auto" disabled={saving || pin.length !== 4 || confirmation.length !== 4}>{saving ? 'Protegiendo PIN…' : 'Activar PIN'}</button>
+    </form>
   )
 }
 

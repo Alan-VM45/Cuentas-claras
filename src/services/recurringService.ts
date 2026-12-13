@@ -9,9 +9,11 @@ import {
 } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { RecurringExpense, Transaction } from '../types'
+import { DEMO_RECURRING, isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export const recurringService = {
   async list(householdId: string): Promise<RecurringExpense[]> {
+    if (isDemoMode()) return DEMO_RECURRING.map((item) => ({ ...item }))
     const snapshot = await getDocs(collection(db, 'households', householdId, 'recurring'))
     return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as RecurringExpense)
   },
@@ -21,6 +23,7 @@ export const recurringService = {
     recurring: Omit<RecurringExpense, 'id'>,
     id?: string,
   ): Promise<string> {
+    if (isDemoMode()) rejectDemoWrite()
     const recurringRef = id
       ? doc(db, 'households', householdId, 'recurring', id)
       : doc(collection(db, 'households', householdId, 'recurring'))
@@ -30,6 +33,7 @@ export const recurringService = {
   },
 
   async remove(householdId: string, recurringId: string): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await deleteDoc(doc(db, 'households', householdId, 'recurring', recurringId))
   },
 
@@ -39,6 +43,7 @@ export const recurringService = {
     paidBy: string,
     monthKey: string,
   ): Promise<boolean> {
+    if (isDemoMode()) rejectDemoWrite()
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
       throw new Error('El mes debe tener formato AAAA-MM.')
     }

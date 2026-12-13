@@ -9,11 +9,13 @@ import {
 } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import type { Goal, GoalContribution } from '../types'
+import { DEMO_GOAL_CONTRIBUTIONS, DEMO_GOALS, isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export type GoalInput = Omit<Goal, 'id'>
 
 export const goalService = {
   async list(householdId: string): Promise<Goal[]> {
+    if (isDemoMode()) return DEMO_GOALS.map((goal) => ({ ...goal }))
     const snapshot = await getDocs(collection(db, 'households', householdId, 'goals'))
     return snapshot.docs.map((item) => ({
       id: item.id,
@@ -25,6 +27,7 @@ export const goalService = {
   },
 
   async save(householdId: string, input: GoalInput, id?: string): Promise<string> {
+    if (isDemoMode()) rejectDemoWrite()
     if (id) {
       await updateDoc(doc(db, 'households', householdId, 'goals', id), input)
       return id
@@ -34,10 +37,12 @@ export const goalService = {
   },
 
   async remove(householdId: string, goalId: string): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     await deleteDoc(doc(db, 'households', householdId, 'goals', goalId))
   },
 
   async listContributions(householdId: string, goalId: string): Promise<GoalContribution[]> {
+    if (isDemoMode()) return DEMO_GOAL_CONTRIBUTIONS.map((item) => ({ ...item, id: `${item.id}-${goalId}` }))
     const snapshot = await getDocs(collection(db, 'households', householdId, 'goals', goalId, 'contributions'))
     return snapshot.docs.map((item) => ({
       id: item.id,
@@ -52,6 +57,7 @@ export const goalService = {
     goalId: string,
     contribution: Omit<GoalContribution, 'id'>,
   ): Promise<void> {
+    if (isDemoMode()) rejectDemoWrite()
     const goalRef = doc(db, 'households', householdId, 'goals', goalId)
     const contributionRef = doc(collection(db, 'households', householdId, 'goals', goalId, 'contributions'))
     await runTransaction(db, async (transaction) => {

@@ -6,6 +6,8 @@ import { useBudgets } from '../budgets/budgetHooks'
 import { useReminders } from '../reminders/reminderHooks'
 import type { Account } from '../../types'
 import { currency, currentMonthTransactions, sumByType } from './dashboardUtils'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 export function useDashboardQueries() {
   const { user } = useAuth()
@@ -26,11 +28,11 @@ function LoadError({ message }: { message: string }) {
   return <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm font-medium text-red-800">No se pudieron cargar los datos: {message}</p>
 }
 
-function BalanceCard({ account }: { account: Account & { currentBalance: number } }) {
+function BalanceCard({ account, privacyHidden }: { account: Account & { currentBalance: number }; privacyHidden: boolean }) {
   return (
     <li className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3">
-      <span className="min-w-0 truncate font-semibold">{account.name}</span>
-      <strong className="shrink-0 tabular-nums">{currency.format(account.currentBalance)}</strong>
+      <span className="min-w-0 truncate font-semibold">{privateDisplay(account.name, privacyHidden)}</span>
+      <strong className="shrink-0 tabular-nums">{privateDisplay(currency.format(account.currentBalance), privacyHidden)}</strong>
     </li>
   )
 }
@@ -41,6 +43,7 @@ function dateKey(date: Date): string {
 
 export function DashboardPage() {
   const { user, accounts, categories, transactions } = useDashboardQueries()
+  const { privacyHidden } = useAppSecurity()
   const budgets = useBudgets(user?.householdId ?? '')
   const reminders = useReminders(user?.householdId ?? '')
   const isLoading = accounts.isPending || categories.isPending || transactions.isPending || budgets.isPending || reminders.isPending
@@ -87,21 +90,21 @@ export function DashboardPage() {
       <section aria-label="Resumen del mes" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl bg-emerald-50 p-4">
           <p className="text-sm font-semibold text-emerald-800">Ingresos</p>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums text-emerald-900">{currency.format(income)}</p>
+          <p className="mt-2 text-2xl font-extrabold tabular-nums text-emerald-900">{privateDisplay(currency.format(income), privacyHidden)}</p>
         </div>
         <div className="rounded-2xl bg-rose-50 p-4">
           <p className="text-sm font-semibold text-rose-800">Gastos</p>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums text-rose-900">{currency.format(expenses)}</p>
+          <p className="mt-2 text-2xl font-extrabold tabular-nums text-rose-900">{privateDisplay(currency.format(expenses), privacyHidden)}</p>
         </div>
         <div className="rounded-2xl bg-teal-50 p-4">
           <p className="text-sm font-semibold text-teal-800">Queda este mes</p>
-          <p className="mt-2 text-2xl font-extrabold tabular-nums text-teal-900">{currency.format(income - expenses)}</p>
+          <p className="mt-2 text-2xl font-extrabold tabular-nums text-teal-900">{privateDisplay(currency.format(income - expenses), privacyHidden)}</p>
         </div>
       </section>
 
       <section className="mt-6 rounded-2xl bg-slate-900 p-5 text-white">
         <p className="text-sm font-semibold text-slate-300">Saldo actual total</p>
-        <p className="mt-1 text-3xl font-extrabold tabular-nums">{currency.format(totalBalance)}</p>
+        <p className="mt-1 text-3xl font-extrabold tabular-nums">{privateDisplay(currency.format(totalBalance), privacyHidden)}</p>
       </section>
 
       <section className="mt-6 grid gap-5 sm:grid-cols-2">
@@ -113,7 +116,7 @@ export function DashboardPage() {
           {accountList.length === 0 ? (
             <p className="mt-4 text-sm text-slate-600">Agregá una cuenta para ver los saldos.</p>
           ) : (
-            <ul className="mt-4 space-y-2">{accountList.map((account) => <BalanceCard key={account.id} account={account} />)}</ul>
+            <ul className="mt-4 space-y-2">{accountList.map((account) => <BalanceCard key={account.id} account={account} privacyHidden={privacyHidden} />)}</ul>
           )}
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -126,11 +129,11 @@ export function DashboardPage() {
               {transactions.data.slice(0, 5).map((transaction) => (
                 <li key={transaction.id} className="flex items-center justify-between gap-3">
                   <span className="min-w-0">
-                    <strong className="block truncate">{transaction.note || categoryNames.get(transaction.categoryId) || 'Movimiento'}</strong>
+                    <strong className="block truncate">{transaction.note ? privateDisplay(transaction.note, privacyHidden) : categoryNames.get(transaction.categoryId) || 'Movimiento'}</strong>
                     <small className="text-slate-500">{transaction.date}</small>
                   </span>
                   <strong className={`shrink-0 tabular-nums ${transaction.type === 'income' ? 'text-emerald-700' : ''}`}>
-                    {transaction.type === 'expense' ? '−' : '+'}{currency.format(transaction.amount)}
+                    {transaction.type === 'expense' ? (privacyHidden ? '' : '−') : (privacyHidden ? '' : '+')}{privateDisplay(currency.format(transaction.amount), privacyHidden)}
                   </strong>
                 </li>
               ))}
@@ -145,7 +148,7 @@ export function DashboardPage() {
           <ul className="mt-3 space-y-2">
             {budgetAlerts.map((alert) => (
               <li key={alert.category} className="text-sm text-amber-950">
-                <strong>{alert.category}:</strong> {alert.exceeded ? 'presupuesto superado' : 'llegaste al 80%'} ({currency.format(alert.spent)} de {currency.format(alert.limit)}).
+                {privacyHidden ? '••••' : <><strong>{alert.category}:</strong> {alert.exceeded ? 'presupuesto superado' : 'llegaste al 80%'} ({currency.format(alert.spent)} de {currency.format(alert.limit)}).</>}
               </li>
             ))}
             {upcomingReminders.map((reminder) => (

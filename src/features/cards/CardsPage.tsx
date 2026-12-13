@@ -4,6 +4,8 @@ import { useAccounts } from '../accounts/accountHooks'
 import { useCategories, useTransactions } from '../transactions/transactionHooks'
 import { useCreateInstallmentPlan, useInstallmentPlans, useMaterializeInstallments } from './cardHooks'
 import { currency } from '../dashboard/dashboardUtils'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 
 function monthString(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
@@ -38,6 +40,7 @@ function dateKey(date: Date): string {
 
 export function CardsPage() {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const accountsQuery = useAccounts(householdId)
   const categoriesQuery = useCategories(householdId)
@@ -104,12 +107,12 @@ export function CardsPage() {
               {cardCycles.map(({ account, cycle, amount }) => (
                 <article key={account.id} className="rounded-2xl border border-slate-200 bg-white p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-xl font-extrabold">{account.name}</h2>
+                    <h2 className="text-xl font-extrabold">{privateDisplay(account.name, privacyHidden)}</h2>
                     <span className="rounded-lg bg-teal-50 px-3 py-1 text-sm font-bold text-teal-800">💳 Tarjeta</span>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">Ciclo actual</p><p className="mt-1 font-bold">{dateKey(cycle.start)} – {dateKey(cycle.end)}</p></div>
-                    <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">Gastos del ciclo</p><p className="mt-1 text-lg font-extrabold">{currency.format(amount)}</p></div>
+                    <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">Gastos del ciclo</p><p className="mt-1 text-lg font-extrabold">{privateDisplay(currency.format(amount), privacyHidden)}</p></div>
                     <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">Cierre</p><p className="mt-1 font-bold">Día {account.closingDay ?? 20}</p></div>
                     <div className="rounded-xl bg-amber-50 p-3"><p className="text-xs font-semibold text-amber-800">Próximo vencimiento</p><p className="mt-1 font-bold">{dateKey(cycle.due)}</p></div>
                   </div>
@@ -129,9 +132,9 @@ export function CardsPage() {
               <form className="mt-4 space-y-3" onSubmit={submitPlan}>
                 <label className="block text-sm font-semibold text-slate-700">Descripción<input className="form-input" required maxLength={80} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Ej. Heladera" /></label>
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="text-sm font-semibold text-slate-700">Tarjeta<select className="form-input" required value={accountId || cards[0]?.id || ''} onChange={(event) => setAccountId(event.target.value)}>{cards.map((card) => <option key={card.id} value={card.id}>{card.name}</option>)}</select></label>
+                  <label className="text-sm font-semibold text-slate-700">Tarjeta<select className="form-input" required value={accountId || cards[0]?.id || ''} onChange={(event) => setAccountId(event.target.value)}>{cards.map((card) => <option key={card.id} value={card.id}>{privateDisplay(card.name, privacyHidden)}</option>)}</select></label>
                   <label className="text-sm font-semibold text-slate-700">Categoría<select className="form-input" required value={categoryId || categoriesQuery.data?.[0]?.id || ''} onChange={(event) => setCategoryId(event.target.value)}>{categoriesQuery.data?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-                  <label className="text-sm font-semibold text-slate-700">Monto total<input className="form-input" type="number" min="0.01" step="0.01" required value={totalAmount} onChange={(event) => setTotalAmount(event.target.value)} /></label>
+                  <label className="text-sm font-semibold text-slate-700">Monto total<input className="form-input" type={privacyHidden ? 'password' : 'number'} inputMode="decimal" min="0.01" step="0.01" required value={totalAmount} onChange={(event) => setTotalAmount(event.target.value)} /></label>
                   <label className="text-sm font-semibold text-slate-700">Cantidad de cuotas<input className="form-input" type="number" min="1" max="48" required value={installments} onChange={(event) => setInstallments(event.target.value)} /></label>
                 </div>
                 <label className="block text-sm font-semibold text-slate-700">Mes de la primera cuota<input className="form-input" type="month" required value={startMonth} onChange={(event) => setStartMonth(event.target.value)} /></label>
@@ -149,7 +152,7 @@ export function CardsPage() {
                 {plansQuery.data?.map((plan) => (
                   <li key={plan.id} className="rounded-2xl border border-slate-200 bg-white p-4">
                     <div className="flex justify-between gap-3"><strong>{plan.description}</strong><span className="font-bold">{plan.installments} cuotas</span></div>
-                    <p className="mt-1 text-sm text-slate-600">{(accountsQuery.data ?? []).find((item) => item.id === plan.accountId)?.name ?? 'Tarjeta'} · {plan.startMonth} · {currency.format(plan.totalAmount / plan.installments)} por cuota</p>
+                    <p className="mt-1 text-sm text-slate-600">{privateDisplay((accountsQuery.data ?? []).find((item) => item.id === plan.accountId)?.name ?? 'Tarjeta', privacyHidden)} · {plan.startMonth} · {privateDisplay(currency.format(plan.totalAmount / plan.installments), privacyHidden)} por cuota</p>
                   </li>
                 ))}
               </ul>

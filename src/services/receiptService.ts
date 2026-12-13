@@ -1,4 +1,5 @@
 import type { Receipt } from '../types'
+import { isDemoMode, rejectDemoWrite } from './demoModeService'
 
 export type ReceiptUploadPhase = 'compressing' | 'uploading'
 
@@ -60,6 +61,7 @@ export const receiptService = {
     file: File,
     onProgress?: (phase: ReceiptUploadPhase) => void,
   ): Promise<Receipt> {
+    if (isDemoMode()) rejectDemoWrite()
     assertSupportedFile(file)
     const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
     const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET

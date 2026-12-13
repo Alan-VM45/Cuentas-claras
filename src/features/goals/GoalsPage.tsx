@@ -3,9 +3,12 @@ import { useAuth } from '../auth/AuthProvider'
 import { useHouseholdMembers } from '../households/householdHooks'
 import type { Goal } from '../../types'
 import { currency } from '../dashboard/dashboardUtils'
+import { useAppSecurity } from '../settings/AppSecurityProvider'
+import { privateDisplay } from '../settings/privacyUtils'
 import { useContributeToGoal, useDeleteGoal, useGoalContributions, useGoals, useSaveGoal } from './goalHooks'
 
 function GoalCard({ goal, householdId, uid }: { goal: Goal; householdId: string; uid: string }) {
+  const { privacyHidden } = useAppSecurity()
   const contributions = useGoalContributions(householdId, goal.id)
   const members = useHouseholdMembers(householdId)
   const contribute = useContributeToGoal(householdId, goal.id)
@@ -26,13 +29,13 @@ function GoalCard({ goal, householdId, uid }: { goal: Goal; householdId: string;
         }}>Eliminar</button>
       </div>
       <div className="mt-4 flex items-baseline justify-between gap-2">
-        <strong className="text-lg tabular-nums">{currency.format(goal.savedAmount)}</strong>
-        <span className="text-sm text-slate-600">de {currency.format(goal.targetAmount)}</span>
+        <strong className="text-lg tabular-nums">{privateDisplay(currency.format(goal.savedAmount), privacyHidden)}</strong>
+        <span className="text-sm text-slate-600">de {privateDisplay(currency.format(goal.targetAmount), privacyHidden)}</span>
       </div>
-      <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`Progreso de ${goal.name}`} aria-valuenow={Math.min(percent, 100)} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-teal-600" style={{ width: `${Math.min(percent, 100)}%` }} />
+      <div className="mt-2 h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={`Progreso de ${goal.name}`} aria-valuenow={privacyHidden ? 0 : Math.min(percent, 100)} aria-valuemin={0} aria-valuemax={100}>
+        {!privacyHidden && <div className="h-full rounded-full bg-teal-600" style={{ width: `${Math.min(percent, 100)}%` }} />}
       </div>
-      <p className="mt-2 text-sm font-semibold text-teal-800">{Math.round(percent)}% ahorrado</p>
+      <p className="mt-2 text-sm font-semibold text-teal-800">{privacyHidden ? '••••' : `${Math.round(percent)}% ahorrado`}</p>
 
       <form className="mt-4 flex gap-2" onSubmit={(event) => {
         event.preventDefault()
@@ -41,7 +44,7 @@ function GoalCard({ goal, householdId, uid }: { goal: Goal; householdId: string;
         contribute.mutate({ amount: parsedAmount, date: new Date().toISOString().slice(0, 10), contributedBy: uid }, { onSuccess: () => setAmount('') })
       }}>
         <label className="sr-only" htmlFor={`contribution-${goal.id}`}>Nuevo aporte para {goal.name}</label>
-        <input id={`contribution-${goal.id}`} className="form-input !mt-0 min-w-0 flex-1" type="number" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Monto del aporte" />
+        <input id={`contribution-${goal.id}`} className="form-input !mt-0 min-w-0 flex-1" type={privacyHidden ? 'password' : 'number'} inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Monto del aporte" />
         <button className="primary-button" disabled={contribute.isPending}>{contribute.isPending ? 'Guardando…' : 'Aportar'}</button>
       </form>
       {contribute.error && <p role="alert" className="mt-2 text-sm text-red-800">{contribute.error.message}</p>}
@@ -52,7 +55,7 @@ function GoalCard({ goal, householdId, uid }: { goal: Goal; householdId: string;
           <p role="alert" className="mt-2 text-sm text-red-800">{contributions.error.message}</p>
         ) : contributions.data?.length ? (
           <ul className="mt-2 divide-y divide-slate-100">
-            {contributions.data.map((item) => <li key={item.id} className="flex justify-between gap-3 py-2 text-sm"><span>{item.date} · {memberNames.get(item.contributedBy) ?? 'Miembro'}</span><strong>{currency.format(item.amount)}</strong></li>)}
+            {contributions.data.map((item) => <li key={item.id} className="flex justify-between gap-3 py-2 text-sm"><span>{item.date} · {memberNames.get(item.contributedBy) ?? 'Miembro'}</span><strong>{privateDisplay(currency.format(item.amount), privacyHidden)}</strong></li>)}
           </ul>
         ) : <p className="mt-2 text-sm text-slate-600">Todavía no hay aportes.</p>}
       </details>
@@ -62,6 +65,7 @@ function GoalCard({ goal, householdId, uid }: { goal: Goal; householdId: string;
 
 export function GoalsPage() {
   const { user } = useAuth()
+  const { privacyHidden } = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const goalsQuery = useGoals(householdId)
   const save = useSaveGoal(householdId)
@@ -91,7 +95,7 @@ export function GoalsPage() {
         <form className="mt-5 space-y-4 rounded-2xl border border-slate-200 bg-white p-5" onSubmit={submit}>
           <h2 className="text-xl font-bold">Crear una meta</h2>
           <label className="block text-sm font-semibold text-slate-700">Nombre<input className="form-input" required maxLength={70} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ej. Vacaciones" /></label>
-          <label className="block text-sm font-semibold text-slate-700">Monto objetivo<input className="form-input" type="number" min="0.01" step="0.01" required value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} /></label>
+          <label className="block text-sm font-semibold text-slate-700">Monto objetivo<input className="form-input" type={privacyHidden ? 'password' : 'number'} inputMode="decimal" min="0.01" step="0.01" required value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} /></label>
           <label className="block text-sm font-semibold text-slate-700">Fecha objetivo (opcional)<input className="form-input" type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label>
           {save.error && <p role="alert" className="text-sm text-red-800">{save.error.message}</p>}
           <div className="flex gap-3"><button className="primary-button flex-1" disabled={save.isPending}>{save.isPending ? 'Guardando…' : 'Crear meta'}</button><button type="button" className="secondary-button" onClick={() => setOpen(false)}>Cancelar</button></div>

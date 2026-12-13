@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider'
@@ -7,6 +8,9 @@ import { TransactionsPage } from '../features/transactions/TransactionsPage'
 import { FeaturePlaceholder, MorePage } from '../features/settings/MorePage'
 import { ThemeProvider } from '../features/settings/ThemeProvider'
 import { authService } from '../services/authService'
+import { DashboardPage } from '../features/dashboard/DashboardPages'
+
+const ChartsPage = lazy(() => import('../features/dashboard/ChartsPage').then((module) => ({ default: module.ChartsPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -71,10 +75,10 @@ function ProtectedLayout() {
         </div>
       </header>
       <Routes>
-        <Route path="/inicio" element={<FeaturePlaceholder title="Inicio" />} />
+        <Route path="/inicio" element={<DashboardPage />} />
         <Route path="/gastos" element={<TransactionsPage />} />
         <Route path="/cuentas" element={<AccountsPage />} />
-        <Route path="/graficos" element={<FeaturePlaceholder title="Gráficos" />} />
+        <Route path="/graficos" element={<Suspense fallback={<div role="status" className="p-8 text-center">Cargando gráficos…</div>}><ChartsPage /></Suspense>} />
         <Route path="/mas" element={<MorePage />} />
         <Route path="/presupuestos" element={<FeaturePlaceholder title="Presupuestos" />} />
         <Route path="/metas" element={<FeaturePlaceholder title="Metas de ahorro" />} />

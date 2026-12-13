@@ -11,6 +11,9 @@ import { authService } from '../services/authService'
 import { DashboardPage } from '../features/dashboard/DashboardPages'
 import { BudgetsPage } from '../features/budgets/BudgetsPage'
 import { GoalsPage } from '../features/goals/GoalsPage'
+import { CardsPage } from '../features/cards/CardsPage'
+import { DebtsPage } from '../features/debts/DebtsPage'
+import { RemindersPage } from '../features/reminders/RemindersPage'
 
 const ChartsPage = lazy(() => import('../features/dashboard/ChartsPage').then((module) => ({ default: module.ChartsPage })))
 
@@ -84,9 +87,9 @@ function ProtectedLayout() {
         <Route path="/mas" element={<MorePage />} />
         <Route path="/presupuestos" element={<BudgetsPage />} />
         <Route path="/metas" element={<GoalsPage />} />
-        <Route path="/tarjetas" element={<FeaturePlaceholder title="Tarjetas y cuotas" />} />
-        <Route path="/deudas" element={<FeaturePlaceholder title="Deudas" />} />
-        <Route path="/recordatorios" element={<FeaturePlaceholder title="Recordatorios" />} />
+        <Route path="/tarjetas" element={<CardsPage />} />
+        <Route path="/deudas" element={<DebtsPage />} />
+        <Route path="/recordatorios" element={<RemindersPage />} />
         <Route path="/exportar-importar" element={<FeaturePlaceholder title="Exportar e importar" />} />
         <Route path="*" element={<Navigate to="/inicio" replace />} />
       </Routes>

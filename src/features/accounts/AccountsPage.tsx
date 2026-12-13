@@ -32,8 +32,14 @@ function AccountForm({
 }) {
   const { user } = useAuth()
   const [form, setForm] = useState(account
-    ? { name: account.name, type: account.type, initialBalance: String(account.initialBalance) }
-    : blankForm)
+    ? {
+        name: account.name,
+        type: account.type,
+        initialBalance: String(account.initialBalance),
+        closingDay: String(account.closingDay ?? 20),
+        dueDay: String(account.dueDay ?? 10),
+      }
+    : { ...blankForm, closingDay: '20', dueDay: '10' })
   const mutation = useSaveAccount(user?.householdId ?? '')
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -43,7 +49,14 @@ function AccountForm({
     mutation.mutate(
       {
         accountId: account?.id,
-        input: { name: form.name.trim(), type: form.type, initialBalance },
+        input: {
+          name: form.name.trim(),
+          type: form.type,
+          initialBalance,
+          ...(form.type === 'card'
+            ? { closingDay: Number(form.closingDay), dueDay: Number(form.dueDay) }
+            : {}),
+        },
       },
       { onSuccess: onClose },
     )
@@ -71,6 +84,18 @@ function AccountForm({
             Saldo inicial
             <input className="form-input" type="number" step="0.01" required value={form.initialBalance} onChange={(event) => setForm({ ...form, initialBalance: event.target.value })} />
           </label>
+          {form.type === 'card' && (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm font-semibold text-slate-700">
+                Día de cierre
+                <input className="form-input" type="number" min="1" max="31" required value={form.closingDay} onChange={(event) => setForm({ ...form, closingDay: event.target.value })} />
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                Día de vencimiento
+                <input className="form-input" type="number" min="1" max="31" required value={form.dueDay} onChange={(event) => setForm({ ...form, dueDay: event.target.value })} />
+              </label>
+            </div>
+          )}
           {mutation.error && <ErrorNotice message={mutation.error.message} />}
           <div className="flex gap-3 pt-2">
             <button type="button" className="secondary-button flex-1" onClick={onClose}>Cancelar</button>

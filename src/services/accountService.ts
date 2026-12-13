@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDocs,
   orderBy,
@@ -16,6 +17,8 @@ export interface AccountInput {
   type: AccountType
   ownerId?: string
   initialBalance: number
+  closingDay?: number
+  dueDay?: number
 }
 
 export interface AccountWithBalance extends Account {
@@ -49,11 +52,25 @@ export const accountService = {
 
   async create(householdId: string, input: AccountInput): Promise<void> {
     const accountRef = doc(collection(db, 'households', householdId, 'accounts'))
-    await setDoc(accountRef, { ...input, archived: false })
+    await setDoc(accountRef, {
+      name: input.name,
+      type: input.type,
+      ...(input.ownerId ? { ownerId: input.ownerId } : {}),
+      initialBalance: input.initialBalance,
+      archived: false,
+      ...(input.type === 'card' ? { closingDay: input.closingDay, dueDay: input.dueDay } : {}),
+    })
   },
 
   async update(householdId: string, accountId: string, input: AccountInput): Promise<void> {
-    await updateDoc(doc(db, 'households', householdId, 'accounts', accountId), input)
+    await updateDoc(doc(db, 'households', householdId, 'accounts', accountId), {
+      name: input.name,
+      type: input.type,
+      initialBalance: input.initialBalance,
+      ...(input.type === 'card'
+        ? { closingDay: input.closingDay, dueDay: input.dueDay }
+        : { closingDay: deleteField(), dueDay: deleteField() }),
+    })
   },
 
   async archive(householdId: string, accountId: string): Promise<void> {

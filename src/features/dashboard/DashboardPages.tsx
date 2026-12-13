@@ -3,6 +3,7 @@ import { useAccounts } from '../accounts/accountHooks'
 import { useAuth } from '../auth/AuthProvider'
 import { useCategories, useTransactions } from '../transactions/transactionHooks'
 import { useBudgets } from '../budgets/budgetHooks'
+import { useReminders } from '../reminders/reminderHooks'
 import type { Account } from '../../types'
 import { currency, currentMonthTransactions, sumByType } from './dashboardUtils'
 
@@ -34,11 +35,16 @@ function BalanceCard({ account }: { account: Account & { currentBalance: number 
   )
 }
 
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
 export function DashboardPage() {
   const { user, accounts, categories, transactions } = useDashboardQueries()
   const budgets = useBudgets(user?.householdId ?? '')
-  const isLoading = accounts.isPending || categories.isPending || transactions.isPending || budgets.isPending
-  const error = accounts.error ?? categories.error ?? transactions.error ?? budgets.error
+  const reminders = useReminders(user?.householdId ?? '')
+  const isLoading = accounts.isPending || categories.isPending || transactions.isPending || budgets.isPending || reminders.isPending
+  const error = accounts.error ?? categories.error ?? transactions.error ?? budgets.error ?? reminders.error
   const monthTransactions = currentMonthTransactions(transactions.data ?? [])
   const income = sumByType(monthTransactions, 'income')
   const expenses = sumByType(monthTransactions, 'expense')
@@ -55,6 +61,14 @@ export function DashboardPage() {
       ? [{ category: category?.name ?? 'Categoría', spent, limit: budget.monthlyLimit, exceeded: percent > 100 }]
       : []
   })
+  const today = new Date()
+  const todayKey = dateKey(today)
+  const nextWeek = new Date(today)
+  nextWeek.setDate(nextWeek.getDate() + 7)
+  const nextWeekKey = dateKey(nextWeek)
+  const upcomingReminders = (reminders.data ?? []).filter(
+    (reminder) => !reminder.done && reminder.date >= todayKey && reminder.date <= nextWeekKey,
+  )
 
   if (isLoading) return <main className="mx-auto max-w-3xl px-4 py-8"><Loading label="tu resumen" /></main>
   if (error) return <main className="mx-auto max-w-3xl px-4 py-8"><LoadError message={error.message} /></main>
@@ -127,11 +141,16 @@ export function DashboardPage() {
 
       <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
         <h2 className="text-xl font-extrabold text-amber-950">Avisos del hogar</h2>
-        {budgetAlerts.length ? (
+        {budgetAlerts.length || upcomingReminders.length ? (
           <ul className="mt-3 space-y-2">
             {budgetAlerts.map((alert) => (
               <li key={alert.category} className="text-sm text-amber-950">
                 <strong>{alert.category}:</strong> {alert.exceeded ? 'presupuesto superado' : 'llegaste al 80%'} ({currency.format(alert.spent)} de {currency.format(alert.limit)}).
+              </li>
+            ))}
+            {upcomingReminders.map((reminder) => (
+              <li key={reminder.id} className="text-sm text-amber-950">
+                <strong>{reminder.title}</strong> vence el {reminder.date}.
               </li>
             ))}
           </ul>

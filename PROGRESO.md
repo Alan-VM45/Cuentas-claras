@@ -9,12 +9,13 @@
 - Etapa 5: cierre/vencimiento y ciclo de tarjetas; cuotas con cargos mensuales idempotentes; cálculo de deudas compartidas y settlements; recordatorios con descarga ICS.
 - Etapa 6: plantillas recurrentes con registro mensual idempotente y proyección de 3/6/12 meses incluyendo recurrencias, cuotas futuras y promedios variables.
 - Etapa 7: exportación mensual a XLSX/PDF e importación CSV/XLSX con vista previa y validación por fila.
+- Etapa 8: carga de comprobantes a Cloudinary desde cámara, galería o PDF; compresión local, límite de 10 MB, miniaturas, vista ampliada y desvinculación sin borrar archivos remotos.
 
 ## Pendiente
 
-- Etapa 8: comprobantes Cloudinary, compresión, asociación y previsualización.
+- Publicar reglas de Firestore y hosting con los comandos indicados al usuario.
 
 ## Validación
 
-- `npm run build` completado en etapas 2–7.
+- `npm run build` completado en etapas 2–8.
 - La publicación de reglas y hosting queda para el cierre solicitado.

@@ -1,9 +1,10 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useAccounts } from '../accounts/accountHooks'
 import { useHouseholdMembers } from '../households/householdHooks'
-import type { Category, Transaction, TransactionType } from '../../types'
+import type { Category, Receipt, Transaction, TransactionType } from '../../types'
 import { useCategories, useDeleteTransaction, useSaveTransaction, useTransactions } from './transactionHooks'
+import { useUploadReceipt } from './receiptHooks'
 
 const currency = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' })
 const today = () => new Date().toISOString().slice(0, 10)
@@ -14,23 +15,78 @@ function ErrorMessage({ children }: { children: string }) {
   return <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{children}</p>
 }
 
+function ReceiptAttachments({
+  receipts,
+  onPreview,
+  onRemove,
+}: {
+  receipts: Receipt[]
+  onPreview: (receipt: Receipt) => void
+  onRemove?: (index: number) => void
+}) {
+  if (!receipts.length) return null
+  return (
+    <div className="flex flex-wrap gap-2">
+      {receipts.map((receipt, index) => (
+        <div key={`${receipt.publicId}-${index}`} className="relative">
+          {receipt.type === 'image' ? (
+            <button type="button" className="block overflow-hidden rounded-lg border border-slate-200" onClick={() => onPreview(receipt)} aria-label={`Ver comprobante ${receipt.name}`}>
+              <img src={receipt.url} alt={receipt.name} className="h-16 w-16 object-cover" loading="lazy" />
+            </button>
+          ) : (
+            <a className="flex h-16 w-16 flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-teal-800" href={receipt.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir PDF ${receipt.name}`}>
+              <span className="text-xl" aria-hidden="true">PDF</span>
+              <span>Ver archivo</span>
+            </a>
+          )}
+          {onRemove && (
+            <button type="button" className="absolute -right-2 -top-2 rounded-full bg-red-700 px-2 py-1 text-xs font-bold text-white" onClick={() => onRemove(index)} aria-label={`Quitar ${receipt.name}`}>
+              ✕
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function ReceiptImagePreview({ receipt, onClose }: { receipt: Receipt | null; onClose: () => void }) {
+  if (!receipt) return null
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4" onClick={onClose}>
+      <section role="dialog" aria-modal="true" aria-label={`Comprobante ${receipt.name}`} className="relative max-h-full max-w-full" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="absolute -right-3 -top-3 rounded-full bg-white px-3 py-2 font-bold text-slate-900" onClick={onClose} aria-label="Cerrar comprobante">✕</button>
+        <img src={receipt.url} alt={receipt.name} className="max-h-[85dvh] max-w-full rounded-xl object-contain" />
+      </section>
+    </div>
+  )
+}
+
 function TransactionForm({
   transaction,
   initialType,
   categories,
   householdId,
   onClose,
+  onPreview,
 }: {
   transaction: Transaction | null
   initialType: TransactionType
   categories: Category[]
   householdId: string
   onClose: () => void
+  onPreview: (receipt: Receipt) => void
 }) {
   const { user } = useAuth()
   const accountsQuery = useAccounts(householdId)
   const membersQuery = useHouseholdMembers(householdId)
   const mutation = useSaveTransaction(householdId)
+  const uploadMutation = useUploadReceipt()
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
+  const pdfInput = useRef<HTMLInputElement>(null)
+  const [receipts, setReceipts] = useState<Receipt[]>(transaction?.receipts ?? [])
+  const [uploadPhase, setUploadPhase] = useState<'compressing' | 'uploading' | null>(null)
   const [form, setForm] = useState({
     amount: transaction ? String(transaction.amount) : '',
     type: transaction?.type ?? initialType,
@@ -63,7 +119,7 @@ function TransactionForm({
           paidBy: form.paidBy,
           shared: form.shared,
           createdBy: transaction?.createdBy ?? user?.uid ?? '',
-          receipts: transaction?.receipts ?? [],
+          receipts,
           ...(transaction?.installmentPlanId ? { installmentPlanId: transaction.installmentPlanId } : {}),
         },
       },
@@ -74,6 +130,25 @@ function TransactionForm({
   const accounts = (accountsQuery.data ?? []).filter((account) => !account.archived)
   const members = membersQuery.data ?? []
 
+  function uploadReceipt(file: File | undefined) {
+    if (!file) return
+    if (receipts.length >= 10) {
+      uploadMutation.reset()
+      return
+    }
+    uploadMutation.reset()
+    uploadMutation.mutate(
+      { file, onProgress: setUploadPhase },
+      {
+        onSuccess: (receipt) => {
+          setReceipts((current) => [...current, receipt])
+          setUploadPhase(null)
+        },
+        onError: () => setUploadPhase(null),
+      },
+    )
+  }
+
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-slate-950/50 sm:items-center sm:p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="transaction-form-heading" className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7">
@@ -82,7 +157,7 @@ function TransactionForm({
             <p className="text-sm font-bold text-teal-800">{transaction ? 'Editar movimiento' : 'Nuevo movimiento'}</p>
             <h2 id="transaction-form-heading" className="text-2xl font-extrabold">{form.type === 'expense' ? 'Gasto' : 'Ingreso'}</h2>
           </div>
-          <button type="button" className="rounded-xl px-3 py-2 text-slate-500 hover:bg-slate-100" onClick={onClose} aria-label="Cerrar formulario">✕</button>
+          <button type="button" disabled={uploadMutation.isPending} className="rounded-xl px-3 py-2 text-slate-500 hover:bg-slate-100" onClick={onClose} aria-label="Cerrar formulario">✕</button>
         </div>
         {accountsQuery.isPending || membersQuery.isPending ? (
           <p role="status" className="py-8 text-center text-slate-600">Cargando opciones…</p>
@@ -139,11 +214,38 @@ function TransactionForm({
               <input type="checkbox" className="h-5 w-5 accent-teal-700" checked={form.shared} onChange={(event) => setForm({ ...form, shared: event.target.checked })} />
               Gasto compartido
             </label>
+            <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <div>
+                <h3 className="font-bold text-slate-900">Comprobantes</h3>
+                <p className="text-sm text-slate-600">Imágenes comprimidas a un máximo de 1600 px. Hasta 10 MB por archivo.</p>
+              </div>
+              <input ref={cameraInput} className="sr-only" type="file" accept="image/*" capture="environment" disabled={uploadMutation.isPending || receipts.length >= 10} onChange={(event) => { uploadReceipt(event.target.files?.[0]); event.currentTarget.value = '' }} />
+              <input ref={galleryInput} className="sr-only" type="file" accept="image/*" disabled={uploadMutation.isPending || receipts.length >= 10} onChange={(event) => { uploadReceipt(event.target.files?.[0]); event.currentTarget.value = '' }} />
+              <input ref={pdfInput} className="sr-only" type="file" accept="application/pdf,.pdf" disabled={uploadMutation.isPending || receipts.length >= 10} onChange={(event) => { uploadReceipt(event.target.files?.[0]); event.currentTarget.value = '' }} />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="secondary-button" disabled={uploadMutation.isPending || receipts.length >= 10} onClick={() => cameraInput.current?.click()}>Sacar foto</button>
+                <button type="button" className="secondary-button" disabled={uploadMutation.isPending || receipts.length >= 10} onClick={() => galleryInput.current?.click()}>Galería</button>
+                <button type="button" className="secondary-button" disabled={uploadMutation.isPending || receipts.length >= 10} onClick={() => pdfInput.current?.click()}>Documento PDF</button>
+              </div>
+              {receipts.length >= 10 && <p className="text-sm font-semibold text-amber-800">Alcanzaste el máximo de 10 comprobantes por movimiento.</p>}
+              {uploadMutation.isPending && (
+                <div role="status" className="space-y-1 text-sm font-semibold text-teal-800">
+                  <p>{uploadPhase === 'compressing' ? 'Comprimiendo imagen…' : 'Subiendo comprobante…'}</p>
+                  <progress className="w-full accent-teal-700" aria-label={uploadPhase === 'compressing' ? 'Comprimiendo imagen' : 'Subiendo comprobante'} />
+                </div>
+              )}
+              {uploadMutation.error && <ErrorMessage>{uploadMutation.error.message}</ErrorMessage>}
+              <ReceiptAttachments
+                receipts={receipts}
+                onPreview={onPreview}
+                onRemove={(index) => setReceipts((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+              />
+            </div>
             {mutation.error && <ErrorMessage>{mutation.error.message}</ErrorMessage>}
             <div className="flex gap-3 pt-1">
-              <button type="button" className="secondary-button flex-1" onClick={onClose}>Cancelar</button>
-              <button className="primary-button flex-1" disabled={mutation.isPending || accountsQuery.isPending}>
-                {mutation.isPending ? 'Guardando…' : 'Guardar'}
+              <button type="button" className="secondary-button flex-1" disabled={uploadMutation.isPending} onClick={onClose}>Cancelar</button>
+              <button className="primary-button flex-1" disabled={mutation.isPending || uploadMutation.isPending || accountsQuery.isPending}>
+                {mutation.isPending ? 'Guardando…' : uploadMutation.isPending ? 'Adjuntando…' : 'Guardar'}
               </button>
             </div>
           </form>
@@ -172,6 +274,7 @@ export function TransactionsPage() {
   const [type, setType] = useState<'all' | TransactionType>('all')
   const [receiptFilter, setReceiptFilter] = useState<'all' | 'with' | 'without'>('all')
   const [formState, setFormState] = useState<{ transaction: Transaction | null; type: TransactionType } | null>(null)
+  const [previewReceipt, setPreviewReceipt] = useState<Receipt | null>(null)
 
   const filtered = useMemo(() => {
     const categoryNames = new Map(categories.map((category) => [category.id, category.name.toLocaleLowerCase()]))
@@ -262,6 +365,9 @@ export function TransactionsPage() {
                   <p className="truncate font-bold text-slate-900">{transaction.note || category?.name || 'Movimiento'}</p>
                   <p className="mt-1 truncate text-sm text-slate-500">{transaction.date} · {category?.name ?? 'Categoría'} · {account?.name ?? 'Cuenta'}</p>
                   <p className="text-xs text-slate-500">{payer?.name ?? 'Miembro'}{transaction.shared ? ' · Compartido' : ''}{transaction.receipts.length ? ' · 📎' : ''}</p>
+                  <div className="mt-2">
+                    <ReceiptAttachments receipts={transaction.receipts} onPreview={setPreviewReceipt} />
+                  </div>
                 </div>
                 <div className="text-right">
                   <p className={`font-extrabold tabular-nums ${transaction.type === 'income' ? 'text-emerald-700' : 'text-slate-900'}`}>
@@ -293,8 +399,10 @@ export function TransactionsPage() {
           categories={categories}
           householdId={householdId}
           onClose={() => setFormState(null)}
+          onPreview={setPreviewReceipt}
         />
       )}
+      <ReceiptImagePreview receipt={previewReceipt} onClose={() => setPreviewReceipt(null)} />
     </main>
   )
 }

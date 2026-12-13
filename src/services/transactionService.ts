@@ -9,9 +9,23 @@ import {
   where,
 } from 'firebase/firestore'
 import { db } from '../lib/firebase'
-import type { Transaction } from '../types'
+import type { Receipt, Transaction } from '../types'
 
 export type TransactionInput = Omit<Transaction, 'id'>
+
+function mapReceipt(value: unknown): Receipt | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const data = value as Record<string, unknown>
+  if (
+    typeof data.url !== 'string'
+    || !data.url.startsWith('https://')
+    || typeof data.publicId !== 'string'
+    || typeof data.name !== 'string'
+    || (data.type !== 'image' && data.type !== 'pdf')
+  ) return null
+
+  return { url: data.url, publicId: data.publicId, name: data.name, type: data.type }
+}
 
 function mapTransaction(id: string, data: Record<string, unknown>): Transaction {
   return {
@@ -25,7 +39,9 @@ function mapTransaction(id: string, data: Record<string, unknown>): Transaction 
     createdBy: String(data.createdBy ?? ''),
     paidBy: typeof data.paidBy === 'string' ? data.paidBy : String(data.createdBy ?? ''),
     shared: data.shared === true,
-    receipts: Array.isArray(data.receipts) ? (data.receipts as Transaction['receipts']) : [],
+    receipts: Array.isArray(data.receipts)
+      ? data.receipts.map(mapReceipt).filter((receipt): receipt is Receipt => receipt !== null)
+      : [],
     ...(typeof data.installmentPlanId === 'string' ? { installmentPlanId: data.installmentPlanId } : {}),
     ...(typeof data.recurringId === 'string' ? { recurringId: data.recurringId } : {}),
   }

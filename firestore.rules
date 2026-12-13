@@ -22,6 +22,42 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/invites/$(code)).data.householdId == hid;
     }
 
+    function validReceipt(receipt) {
+      return receipt is map
+        && receipt.keys().hasAll(['url', 'publicId', 'type', 'name'])
+        && receipt.keys().hasOnly(['url', 'publicId', 'type', 'name'])
+        && receipt.url is string
+        && receipt.url.size() <= 2048
+        && receipt.url.matches('^https://res\\.cloudinary\\.com/df2chba9b/(image|raw)/upload/.+$')
+        && receipt.publicId is string
+        && receipt.publicId.size() > 0
+        && receipt.publicId.size() <= 512
+        && receipt.type in ['image', 'pdf']
+        && receipt.name is string
+        && receipt.name.size() > 0
+        && receipt.name.size() <= 512;
+    }
+
+    function validReceiptAt(receipts, index) {
+      return receipts.size() <= index || validReceipt(receipts[index]);
+    }
+
+    function validReceipts() {
+      let receipts = request.resource.data.receipts;
+      return receipts is list
+        && receipts.size() <= 10
+        && validReceiptAt(receipts, 0)
+        && validReceiptAt(receipts, 1)
+        && validReceiptAt(receipts, 2)
+        && validReceiptAt(receipts, 3)
+        && validReceiptAt(receipts, 4)
+        && validReceiptAt(receipts, 5)
+        && validReceiptAt(receipts, 6)
+        && validReceiptAt(receipts, 7)
+        && validReceiptAt(receipts, 8)
+        && validReceiptAt(receipts, 9);
+    }
+
     function validTransaction(hid) {
       return isMember(hid)
         && request.resource.data.accountId is string
@@ -36,7 +72,7 @@ service cloud.firestore {
         && request.resource.data.paidBy is string
         && exists(/databases/$(database)/documents/households/$(hid)/members/$(request.resource.data.paidBy))
         && request.resource.data.shared is bool
-        && request.resource.data.receipts is list
+        && validReceipts()
         && (!request.resource.data.keys().hasAny(['installmentPlanId']) || request.resource.data.installmentPlanId is string)
         && (!request.resource.data.keys().hasAny(['recurringId']) || request.resource.data.recurringId is string);
     }

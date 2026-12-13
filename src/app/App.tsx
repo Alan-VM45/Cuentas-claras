@@ -14,8 +14,10 @@ import { GoalsPage } from '../features/goals/GoalsPage'
 import { CardsPage } from '../features/cards/CardsPage'
 import { DebtsPage } from '../features/debts/DebtsPage'
 import { RemindersPage } from '../features/reminders/RemindersPage'
+import { RecurringPage } from '../features/recurring/RecurringPage'
 
 const ChartsPage = lazy(() => import('../features/dashboard/ChartsPage').then((module) => ({ default: module.ChartsPage })))
+const ProjectionPage = lazy(() => import('../features/projection/ProjectionPage').then((module) => ({ default: module.ProjectionPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -90,6 +92,8 @@ function ProtectedLayout() {
         <Route path="/tarjetas" element={<CardsPage />} />
         <Route path="/deudas" element={<DebtsPage />} />
         <Route path="/recordatorios" element={<RemindersPage />} />
+        <Route path="/recurrentes" element={<RecurringPage />} />
+        <Route path="/proyeccion" element={<Suspense fallback={<div role="status" className="p-8 text-center">Calculando proyección…</div>}><ProjectionPage /></Suspense>} />
         <Route path="/exportar-importar" element={<FeaturePlaceholder title="Exportar e importar" />} />
         <Route path="*" element={<Navigate to="/inicio" replace />} />
       </Routes>

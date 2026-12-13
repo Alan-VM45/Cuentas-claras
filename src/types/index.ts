@@ -53,6 +53,7 @@ export interface Transaction {
   shared: boolean
   receipts: Receipt[]
   installmentPlanId?: string
+  recurringId?: string
 }
 
 export interface Category {

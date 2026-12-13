@@ -15,6 +15,8 @@ const sections = [
   { title: 'Tarjetas y cuotas', description: 'Cierres, vencimientos y planes', href: '/tarjetas', icon: '💳' },
   { title: 'Deudas', description: 'Saldos entre miembros del hogar', href: '/deudas', icon: '🤝' },
   { title: 'Recordatorios', description: 'Vencimientos y calendario', href: '/recordatorios', icon: '🔔' },
+  { title: 'Gastos recurrentes', description: 'Servicios y pagos fijos', href: '/recurrentes', icon: '🔁' },
+  { title: 'Proyección', description: 'Estimación a 3, 6 y 12 meses', href: '/proyeccion', icon: '📈' },
   { title: 'Exportar e importar', description: 'Excel, CSV y PDF', href: '/exportar-importar', icon: '📄' },
 ]
 

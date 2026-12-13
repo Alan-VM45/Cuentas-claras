@@ -27,6 +27,7 @@ function mapTransaction(id: string, data: Record<string, unknown>): Transaction 
     shared: data.shared === true,
     receipts: Array.isArray(data.receipts) ? (data.receipts as Transaction['receipts']) : [],
     ...(typeof data.installmentPlanId === 'string' ? { installmentPlanId: data.installmentPlanId } : {}),
+    ...(typeof data.recurringId === 'string' ? { recurringId: data.recurringId } : {}),
   }
 }
 

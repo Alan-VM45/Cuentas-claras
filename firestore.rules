@@ -36,7 +36,9 @@ service cloud.firestore {
         && request.resource.data.paidBy is string
         && exists(/databases/$(database)/documents/households/$(hid)/members/$(request.resource.data.paidBy))
         && request.resource.data.shared is bool
-        && request.resource.data.receipts is list;
+        && request.resource.data.receipts is list
+        && (!request.resource.data.keys().hasAny(['installmentPlanId']) || request.resource.data.installmentPlanId is string)
+        && (!request.resource.data.keys().hasAny(['recurringId']) || request.resource.data.recurringId is string);
     }
 
     match /users/{uid} {
@@ -246,7 +248,8 @@ service cloud.firestore {
           && request.resource.data.type in ['expense', 'income']
           && request.resource.data.dayOfMonth is int
           && request.resource.data.dayOfMonth >= 1
-          && request.resource.data.dayOfMonth <= 31;
+          && request.resource.data.dayOfMonth <= 31
+          && (!request.resource.data.keys().hasAny(['note']) || request.resource.data.note is string);
         allow delete: if isMember(hid);
       }
     }

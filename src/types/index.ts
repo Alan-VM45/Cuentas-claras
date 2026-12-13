@@ -29,6 +29,15 @@ export interface Account {
   ownerId?: string
   initialBalance: number
   archived?: boolean
+  closingDay?: number
+  dueDay?: number
+}
+
+export interface Receipt {
+  url: string
+  publicId: string
+  type: 'image' | 'pdf'
+  name: string
 }
 
 export interface Transaction {
@@ -40,6 +49,16 @@ export interface Transaction {
   date: string
   note?: string
   createdBy: string
+  paidBy: string
+  shared: boolean
+  receipts: Receipt[]
+  installmentPlanId?: string
+}
+
+export interface Category {
+  id: string
+  name: string
+  color: string
 }
 
 export interface RecurringExpense {
@@ -50,4 +69,54 @@ export interface RecurringExpense {
   type: TransactionType
   dayOfMonth: number
   note?: string
+}
+
+export interface Budget {
+  categoryId: string
+  monthlyLimit: number
+}
+
+export interface Goal {
+  id: string
+  name: string
+  targetAmount: number
+  savedAmount: number
+  deadline?: string
+}
+
+export interface GoalContribution {
+  id: string
+  amount: number
+  date: string
+  contributedBy: string
+}
+
+export interface InstallmentPlan {
+  id: string
+  accountId: string
+  description: string
+  totalAmount: number
+  installments: number
+  startMonth: string
+  categoryId: string
+}
+
+export interface Settlement {
+  id: string
+  fromUid: string
+  toUid: string
+  amount: number
+  date: string
+  note?: string
+}
+
+export type ReminderType = 'card_due' | 'bill' | 'other'
+
+export interface Reminder {
+  id: string
+  title: string
+  date: string
+  amount?: number
+  type: ReminderType
+  done: boolean
 }

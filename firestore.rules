@@ -22,6 +22,23 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/invites/$(code)).data.householdId == hid;
     }
 
+    function validTransaction(hid) {
+      return isMember(hid)
+        && request.resource.data.accountId is string
+        && request.resource.data.accountId.size() > 0
+        && request.resource.data.categoryId is string
+        && request.resource.data.categoryId.size() > 0
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.type in ['expense', 'income']
+        && request.resource.data.date is string
+        && request.resource.data.date.size() > 0
+        && request.resource.data.paidBy is string
+        && exists(/databases/$(database)/documents/households/$(hid)/members/$(request.resource.data.paidBy))
+        && request.resource.data.shared is bool
+        && request.resource.data.receipts is list;
+    }
+
     match /users/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn()
@@ -95,17 +112,10 @@ service cloud.firestore {
 
       match /transactions/{transactionId} {
         allow read: if isMember(hid);
-        allow create, update: if isMember(hid)
-          && request.resource.data.accountId is string
-          && request.resource.data.accountId.size() > 0
-          && request.resource.data.categoryId is string
-          && request.resource.data.categoryId.size() > 0
-          && request.resource.data.amount is number
-          && request.resource.data.amount > 0
-          && request.resource.data.type in ['expense', 'income']
-          && request.resource.data.date is string
-          && request.resource.data.date.size() > 0
+        allow create: if validTransaction(hid)
           && request.resource.data.createdBy == request.auth.uid;
+        allow update: if validTransaction(hid)
+          && request.resource.data.createdBy == resource.data.createdBy;
         allow delete: if isMember(hid);
       }
 

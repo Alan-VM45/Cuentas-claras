@@ -9,6 +9,14 @@ export function useHousehold(householdId: string) {
   })
 }
 
+export function useHouseholdMembers(householdId: string) {
+  return useQuery({
+    queryKey: ['household-members', householdId],
+    queryFn: () => householdService.getMembers(householdId),
+    enabled: Boolean(householdId),
+  })
+}
+
 export function useCreateInvite(householdId: string, uid: string) {
   return useMutation({
     mutationFn: () => householdService.createInvite(householdId, uid),

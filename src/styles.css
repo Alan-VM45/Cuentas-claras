@@ -8,6 +8,12 @@
   text-rendering: optimizeLegibility;
 }
 
+html[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e2e8f0;
+  background: #0f172a;
+}
+
 body {
   min-width: 320px;
   min-height: 100vh;
@@ -71,4 +77,68 @@ button:disabled {
 .form-input:focus {
   border-color: #0f766e;
   box-shadow: 0 0 0 3px rgb(20 184 166 / 18%);
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .bg-slate-50 {
+  background-color: #0f172a;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-slate-50 .bg-white {
+  background-color: #1e293b;
+}
+
+html[data-theme="dark"] .bg-slate-900 {
+  background-color: #020617;
+}
+
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="dark"] .bg-teal-50 {
+  background-color: #172554;
+}
+
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="dark"] .text-slate-700 {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .text-slate-600,
+html[data-theme="dark"] .text-slate-500 {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-300,
+html[data-theme="dark"] .border-teal-100 {
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .form-input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] input {
+  border-color: #475569;
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .secondary-button {
+  border-color: #475569;
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .secondary-button:hover:not(:disabled) {
+  background-color: #334155;
+}
+
+html[data-theme="dark"] .bottom-navigation {
+  border-color: #334155;
+  background-color: #1e293b;
+}
+
+html[data-theme="dark"] .text-teal-800 {
+  color: #5eead4;
 }

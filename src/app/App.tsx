@@ -5,7 +5,7 @@ import { AuthProvider, useAuth } from '../features/auth/AuthProvider'
 import { ForgotPasswordPage, LoadingPage, LoginPage, RegisterPage } from '../features/auth/AuthPages'
 import { AccountsPage } from '../features/accounts/AccountsPage'
 import { TransactionsPage } from '../features/transactions/TransactionsPage'
-import { FeaturePlaceholder, MorePage } from '../features/settings/MorePage'
+import { MorePage } from '../features/settings/MorePage'
 import { ThemeProvider } from '../features/settings/ThemeProvider'
 import { authService } from '../services/authService'
 import { DashboardPage } from '../features/dashboard/DashboardPages'
@@ -18,6 +18,7 @@ import { RecurringPage } from '../features/recurring/RecurringPage'
 
 const ChartsPage = lazy(() => import('../features/dashboard/ChartsPage').then((module) => ({ default: module.ChartsPage })))
 const ProjectionPage = lazy(() => import('../features/projection/ProjectionPage').then((module) => ({ default: module.ProjectionPage })))
+const ImportExportPage = lazy(() => import('../features/importExport/ImportExportPage').then((module) => ({ default: module.ImportExportPage })))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -94,7 +95,7 @@ function ProtectedLayout() {
         <Route path="/recordatorios" element={<RemindersPage />} />
         <Route path="/recurrentes" element={<RecurringPage />} />
         <Route path="/proyeccion" element={<Suspense fallback={<div role="status" className="p-8 text-center">Calculando proyección…</div>}><ProjectionPage /></Suspense>} />
-        <Route path="/exportar-importar" element={<FeaturePlaceholder title="Exportar e importar" />} />
+        <Route path="/exportar-importar" element={<Suspense fallback={<div role="status" className="p-8 text-center">Preparando exportación…</div>}><ImportExportPage /></Suspense>} />
         <Route path="*" element={<Navigate to="/inicio" replace />} />
       </Routes>
       {signOutMutation.error && <p role="alert" className="mx-auto max-w-3xl px-4 py-2 text-sm text-red-800">{signOutMutation.error.message}</p>}

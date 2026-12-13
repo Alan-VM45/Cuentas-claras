@@ -1,0 +1,62 @@
+import {
+  collection,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore'
+import { db } from '../lib/firebase'
+import type { Account, AccountType } from '../types'
+import { transactionService } from './transactionService'
+
+export interface AccountInput {
+  name: string
+  type: AccountType
+  ownerId?: string
+  initialBalance: number
+}
+
+export interface AccountWithBalance extends Account {
+  currentBalance: number
+}
+
+export const accountService = {
+  async list(householdId: string): Promise<Account[]> {
+    const accountsQuery = query(
+      collection(db, 'households', householdId, 'accounts'),
+      orderBy('name'),
+    )
+    const snapshot = await getDocs(accountsQuery)
+    return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }) as Account)
+  },
+
+  async listWithBalances(householdId: string): Promise<AccountWithBalance[]> {
+    const accounts = await this.list(householdId)
+    return Promise.all(
+      accounts.map(async (account) => {
+        const transactions = await transactionService.listForAccount(householdId, account.id)
+        const currentBalance = transactions.reduce(
+          (balance, transaction) =>
+            balance + (transaction.type === 'income' ? transaction.amount : -transaction.amount),
+          account.initialBalance,
+        )
+        return { ...account, currentBalance }
+      }),
+    )
+  },
+
+  async create(householdId: string, input: AccountInput): Promise<void> {
+    const accountRef = doc(collection(db, 'households', householdId, 'accounts'))
+    await setDoc(accountRef, { ...input, archived: false })
+  },
+
+  async update(householdId: string, accountId: string, input: AccountInput): Promise<void> {
+    await updateDoc(doc(db, 'households', householdId, 'accounts', accountId), input)
+  },
+
+  async archive(householdId: string, accountId: string): Promise<void> {
+    await updateDoc(doc(db, 'households', householdId, 'accounts', accountId), { archived: true })
+  },
+}

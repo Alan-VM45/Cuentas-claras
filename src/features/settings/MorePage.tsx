@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { authService } from '../../services/authService'
 import { useAuth } from '../auth/AuthProvider'
-import { useCreateInvite, useHousehold } from '../households/householdHooks'
+import { useCreateInvite, useHousehold, useHouseholdMembers } from '../households/householdHooks'
 import { useInstallPrompt } from '../pwa/useInstallPrompt'
 import { useTheme, type ThemePreference } from './ThemeProvider'
 import { useCategories, useCreateCategory, useEditCategory } from '../transactions/transactionHooks'
@@ -85,6 +85,7 @@ export function MorePage() {
   const security = useAppSecurity()
   const householdId = user?.householdId ?? ''
   const householdQuery = useHousehold(householdId)
+  const membersQuery = useHouseholdMembers(householdId)
   const invite = useCreateInvite(householdId, user?.uid ?? '')
   const { theme, setTheme } = useTheme()
   const install = useInstallPrompt()
@@ -161,6 +162,27 @@ export function MorePage() {
         {householdQuery.isPending ? <p role="status" className="mt-2 text-slate-600">Cargando hogar…</p> : householdQuery.error ? (
           <p role="alert" className="mt-2 text-sm text-red-800">{householdQuery.error.message}</p>
         ) : <p className="mt-2 font-semibold">{householdQuery.data?.name}</p>}
+        <div className="mt-5 border-t border-teal-100 pt-4">
+          <h3 className="text-lg font-bold">Integrantes del hogar</h3>
+          {membersQuery.isPending ? (
+            <p role="status" className="mt-2 text-sm text-slate-600">Cargando integrantes…</p>
+          ) : membersQuery.error ? (
+            <p role="alert" className="mt-2 text-sm text-red-800">{membersQuery.error.message}</p>
+          ) : membersQuery.data?.length ? (
+            <ul className="mt-2 divide-y divide-slate-200">
+              {[...membersQuery.data]
+                .sort((left, right) => left.role === right.role ? left.name.localeCompare(right.name) : left.role === 'owner' ? -1 : 1)
+                .map((member) => (
+                  <li key={member.uid} className="flex items-center justify-between gap-3 py-3">
+                    <span className="min-w-0 truncate font-semibold">{member.name}{member.uid === user?.uid ? ' (vos)' : ''}</span>
+                    <span className="shrink-0 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-900">
+                      {member.role === 'owner' ? 'Propietario/a' : 'Integrante'}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          ) : <p className="mt-2 text-sm text-slate-600">No se encontraron integrantes para este hogar.</p>}
+        </div>
         {inviteCode && <p role="status" className="mt-3 text-sm">Código para compartir: <strong className="font-mono text-lg tracking-widest">{inviteCode}</strong></p>}
         {invite.error && <p role="alert" className="mt-2 text-sm text-red-800">{invite.error.message}</p>}
         <button className="secondary-button mt-4 w-full sm:w-auto" disabled={invite.isPending} onClick={() => invite.mutate(undefined, { onSuccess: setInviteCode })}>

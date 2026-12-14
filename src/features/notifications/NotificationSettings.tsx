@@ -9,7 +9,7 @@ import { DEFAULT_NOTIFICATION_PREFERENCES, type NotificationPreferences } from '
 
 const options: { key: 'newTransactions' | 'dueReminders' | 'inactivity'; title: string; description: string }[] = [
   { key: 'dueReminders', title: 'Vencimientos', description: 'Recordatorios, tarjetas y gastos fijos que vencen pronto.' },
-  { key: 'newTransactions', title: 'Movimientos del hogar', description: 'Cuando otro integrante carga un gasto o ingreso.' },
+  { key: 'newTransactions', title: 'Movimientos del hogar', description: 'Resumen cada 15–30 minutos cuando otro integrante carga gastos o ingresos.' },
   { key: 'inactivity', title: 'Si no abrís la app', description: 'Un recordatorio para anotar gastos después de 3 días sin entrar.' },
 ]
 

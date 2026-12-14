@@ -5,6 +5,7 @@ import {
   doc,
   getDocs,
   query,
+  serverTimestamp,
   setDoc,
   where,
 } from 'firebase/firestore'
@@ -69,9 +70,10 @@ export const transactionService = {
 
   async create(householdId: string, input: TransactionInput): Promise<string> {
     if (isDemoMode()) rejectDemoWrite()
+    // `createdAt` lo usa el notificador (notifier/) para avisar a los demás integrantes.
     const transactionRef = await addDoc(
       collection(db, 'households', householdId, 'transactions'),
-      input,
+      { ...input, createdAt: serverTimestamp() },
     )
     return transactionRef.id
   },

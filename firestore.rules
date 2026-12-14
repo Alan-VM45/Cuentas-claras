@@ -74,7 +74,8 @@ service cloud.firestore {
         && request.resource.data.shared is bool
         && validReceipts()
         && (!request.resource.data.keys().hasAny(['installmentPlanId']) || request.resource.data.installmentPlanId is string)
-        && (!request.resource.data.keys().hasAny(['recurringId']) || request.resource.data.recurringId is string);
+        && (!request.resource.data.keys().hasAny(['recurringId']) || request.resource.data.recurringId is string)
+        && (!request.resource.data.keys().hasAny(['createdAt']) || request.resource.data.createdAt == request.time);
     }
 
     match /users/{uid} {

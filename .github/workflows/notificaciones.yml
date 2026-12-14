@@ -1,0 +1,48 @@
+name: Notificaciones push
+
+on:
+  schedule:
+    # Cada 15 minutos (desfasado de la hora en punto, cuando GitHub está más cargado).
+    # GitHub puede demorar las pasadas programadas; el script tolera esos atrasos.
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Forzar avisos diarios para probar'
+        type: choice
+        default: none
+        options: [none, due, inactivity, all]
+
+# Nunca dos pasadas a la vez (evita avisos duplicados).
+concurrency:
+  group: notifier
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: notifier
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notifier/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: notifier
+        run: npm ci --omit=dev
+
+      - name: Enviar notificaciones
+        working-directory: notifier
+        run: npm start
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NOTIFIER_FORCE: ${{ inputs.force }}

@@ -17,6 +17,7 @@ import { RemindersPage } from '../features/reminders/RemindersPage'
 import { RecurringPage } from '../features/recurring/RecurringPage'
 import { AppModeProvider, useAppMode } from '../features/settings/AppModeProvider'
 import { AppSecurityProvider, useAppSecurity } from '../features/settings/AppSecurityProvider'
+import { useNotificationBridge } from '../features/notifications/notificationHooks'
 
 const ChartsPage = lazy(() => import('../features/dashboard/ChartsPage').then((module) => ({ default: module.ChartsPage })))
 const ProjectionPage = lazy(() => import('../features/projection/ProjectionPage').then((module) => ({ default: module.ProjectionPage })))
@@ -120,6 +121,7 @@ function ProtectedLayout() {
     mutationFn: authService.signOut,
     onSuccess: () => navigate('/login'),
   })
+  useNotificationBridge(demoMode ? undefined : user?.uid)
   if (loading) return <LoadingPage />
   if (error) {
     return (

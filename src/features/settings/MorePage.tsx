@@ -10,6 +10,7 @@ import { useCategories, useCreateCategory, useEditCategory } from '../transactio
 import { useAppMode } from './AppModeProvider'
 import { useAppSecurity } from './AppSecurityProvider'
 import type { Category } from '../../types'
+import { NotificationSettings } from '../notifications/NotificationSettings'
 
 const sections = [
   { title: 'Presupuestos', description: 'Límites mensuales por categoría', href: '/presupuestos', icon: '🎯' },
@@ -140,6 +141,7 @@ export function MorePage() {
             }}>Desactivar PIN</button>
           ) : <PinSetup />}
         </section>
+        {user && <NotificationSettings uid={user.uid} />}
       </section>
 
       <section className={`mt-6 rounded-2xl border p-5 ${demoMode ? 'border-amber-400 bg-amber-100' : 'border-slate-200 bg-white'}`}>

@@ -87,6 +87,33 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.householdId is string
         && request.resource.data.householdId.size() > 0;
+
+      // Tokens de notificaciones push de cada dispositivo (el id del doc es el token).
+      match /pushTokens/{tokenId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.token == tokenId
+          && tokenId.size() <= 1024
+          && request.resource.data.keys().hasOnly(['token', 'userAgent', 'updatedAt'])
+          && request.resource.data.userAgent is string
+          && request.resource.data.userAgent.size() <= 300
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      // Preferencias de notificaciones y última actividad (usada para el aviso de inactividad).
+      match /notificationSettings/{settingsId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && settingsId == 'main'
+          && request.resource.data.keys().hasOnly(['newTransactions', 'dueReminders', 'inactivity', 'daysBefore', 'lastActiveAt', 'lastInactivityNudgeAt'])
+          && (!request.resource.data.keys().hasAny(['newTransactions']) || request.resource.data.newTransactions is bool)
+          && (!request.resource.data.keys().hasAny(['dueReminders']) || request.resource.data.dueReminders is bool)
+          && (!request.resource.data.keys().hasAny(['inactivity']) || request.resource.data.inactivity is bool)
+          && (!request.resource.data.keys().hasAny(['daysBefore']) || (request.resource.data.daysBefore is int && request.resource.data.daysBefore >= 1 && request.resource.data.daysBefore <= 14))
+          && (!request.resource.data.keys().hasAny(['lastActiveAt']) || request.resource.data.lastActiveAt is timestamp);
+      }
     }
 
     match /households/{hid} {

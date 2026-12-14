@@ -10,10 +10,12 @@
 - Etapa 6: plantillas recurrentes con registro mensual idempotente y proyección de 3/6/12 meses incluyendo recurrencias, cuotas futuras y promedios variables.
 - Etapa 7: exportación mensual a XLSX/PDF e importación CSV/XLSX con vista previa y validación por fila.
 - Etapa 8: carga de comprobantes a Cloudinary desde cámara, galería o PDF; compresión local, límite de 10 MB, miniaturas, vista ampliada y desvinculación sin borrar archivos remotos.
+- Etapa 9: notificaciones push (FCM + Cloud Functions): vencimientos diarios, movimientos de otros integrantes e inactividad, con preferencias por usuario.
 
 ## Pendiente
 
 - Publicar reglas de Firestore y hosting con los comandos indicados al usuario.
+- Notificaciones: generar la clave VAPID, pasar a plan Blaze y desplegar `functions` (ver README).
 
 ## Validación
 
